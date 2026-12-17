@@ -66,6 +66,11 @@ const DISCREPANCY_OPTIONS: Array<{
     hint: "A closed loan still appears open or shows an outstanding balance.",
   },
   {
+    value: "incorrect_outstanding_balance",
+    label: "Incorrect outstanding balance",
+    hint: "Reported loan or card balance is higher than your lender statement.",
+  },
+  {
     value: "incorrect_late_payment",
     label: "Incorrect late payment",
     hint: "Report marks a cycle late even though you paid by the due date.",

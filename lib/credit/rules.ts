@@ -17,7 +17,8 @@ export function evaluateCreditRules(
 
   // Rule 1: Fully repaid loan still showing active / outstanding
   if (profile.discrepancyType === "paid_loan_showing_active") {
-    const accountLabel = profile.reportedAccount?.accountType?.trim() || "Loan account";
+    const accountLabel =
+      profile.reportedAccount?.accountType?.trim() || "Loan account";
     const reportedAmount = profile.reportedAccount?.reportedOutstandingInr ?? 0;
     const amountText =
       reportedAmount > 0 ? ` with ${formatInr(reportedAmount)} shown outstanding` : "";
@@ -33,17 +34,45 @@ export function evaluateCreditRules(
         "When a fully repaid loan continues to appear active with an outstanding balance, your credit report reflects debt obligations you no longer owe, which can affect lender assessments.",
       evidenceFromInput: `${accountLabel} reported as active${amountText}.${situationNote ? ` Stated situation: ${situationNote}` : " You indicated this loan was fully repaid."}`,
       recommendedNextAction:
-        "Verify your closure letter (NOC), final lender statement, and latest credit report, then raise a correction request with the bureau and lender.",
+        "Verify your closure letter (NOC), final lender statement, and latest credit report, then raise a correction request through the official bureau or lender dispute channel.",
       supportingInformation:
-        "RBI reporting directions require periodic updates from credit institutions, and disputed report entries follow a 30-calendar-day resolution framework once raised.",
+        "Loan closure letter or NOC, final payment receipt, latest lender statement, and the relevant credit-report Accounts section.",
       followUpSuggestion:
-        "After raising a dispute with your lender or bureau, note the submission date and recheck your next credit report after 30 calendar days to verify whether the status updated.",
+        "After raising a dispute with your lender or bureau, record the submission date and recheck your next credit report against the 30-calendar-day resolution framework.",
+    });
+  }
+
+  // Rule 1B: Incorrect outstanding balance
+  if (profile.discrepancyType === "incorrect_outstanding_balance") {
+    const accountLabel =
+      profile.reportedAccount?.accountType?.trim() || "Reported credit account";
+    const reportedAmount = profile.reportedAccount?.reportedOutstandingInr ?? 0;
+    const amountText =
+      reportedAmount > 0 ? ` (${formatInr(reportedAmount)} reported)` : "";
+    const situationNote = profile.reportedAccount?.userStatedSituation?.trim();
+
+    findings.push({
+      id: "finding-incorrect-outstanding-balance",
+      ruleId: "incorrect_outstanding_balance",
+      category: "report_accuracy",
+      severity: "high",
+      title: "Possible reporting discrepancy: incorrect outstanding balance",
+      whyItMatters:
+        "An overstated balance can make your debt load or revolving utilisation appear higher than it actually is until the reporting institution updates the record.",
+      evidenceFromInput: `Reported discrepancy selected: Incorrect outstanding balance on ${accountLabel}${amountText}.${situationNote ? ` Stated situation: ${situationNote}` : ""}`,
+      recommendedNextAction:
+        "Compare the Current Balance and Last Reported Date in your credit report against your latest lender statement, then raise a dispute via the lender or bureau's official portal.",
+      supportingInformation:
+        "Latest lender account statement, recent payment receipts after the statement cutoff date, and the relevant credit-report Accounts entry.",
+      followUpSuggestion:
+        "Log your dispute submission date and verify whether the balance reflects your statement in a subsequent credit report.",
     });
   }
 
   // Rule 2: Unknown account reported
   if (profile.discrepancyType === "unknown_account") {
-    const accountLabel = profile.reportedAccount?.accountType?.trim() || "Unrecognised account";
+    const accountLabel =
+      profile.reportedAccount?.accountType?.trim() || "Unrecognised account";
     const reportedAmount = profile.reportedAccount?.reportedOutstandingInr ?? 0;
     const amountText =
       reportedAmount > 0 ? ` showing ${formatInr(reportedAmount)} balance` : "";
@@ -60,7 +89,7 @@ export function evaluateCreditRules(
       recommendedNextAction:
         "Check the institution name, opening date, and ownership type in your latest bureau report, then contact the lender and raise a bureau verification dispute.",
       supportingInformation:
-        "An unrecognised entry needs verification with the reporting institution before it can be classified or updated; bureau disputes are reviewed with the lender under the 30-calendar-day framework.",
+        "Screenshot or copy of the unrecognised Accounts section entry, any written correspondence with the named lender, and government ID requested by the official bureau portal.",
       followUpSuggestion:
         "Keep a copy of your written query or bureau dispute reference and recheck your credit report once the lender responds.",
     });
@@ -76,7 +105,9 @@ export function evaluateCreditRules(
       evidenceParts.push("Reported discrepancy: Incorrect late payment");
     }
     if (profile.paymentBehaviour === "unsure_or_misreported") {
-      evidenceParts.push("Payment behaviour: Unsure or believes report entry is misreported");
+      evidenceParts.push(
+        "Payment behaviour: Unsure or believes report entry is misreported",
+      );
     }
 
     findings.push({
@@ -91,7 +122,7 @@ export function evaluateCreditRules(
       recommendedNextAction:
         "Verify payment timestamps against the statement due date and bank clearing date; if records show timely payment, submit a bureau and lender dispute with payment proof.",
       supportingInformation:
-        "Timing differences near due dates or NEFT/UPI settlement cutoffs can sometimes cause reporting mismatches. Bureaus verify directly with the lender before updating records.",
+        "Bank statement or UPI transaction receipt showing payment date, credit card or loan statement showing due date, and the DPD grid in your credit report.",
       followUpSuggestion:
         "Track your dispute submission date and inspect your payment history grid in the next credit report cycle.",
     });
@@ -111,7 +142,7 @@ export function evaluateCreditRules(
       recommendedNextAction:
         "Review the Enquiries section of your bureau report to identify the lender name and date, check if it relates to a recent BNPL/card/loan check, and raise an enquiry verification request if unrecognised.",
       supportingInformation:
-        "Some partner checkouts or pre-approved offers trigger an enquiry under a lending partner's registered name. Bureaus investigate disputed enquiries with the querying lender.",
+        "Enquiry date, querying institution name, and enquiry purpose from the Enquiries section of your latest credit report.",
       followUpSuggestion:
         "Confirm directly with the named institution and recheck your report after the dispute review window.",
     });
@@ -127,12 +158,11 @@ export function evaluateCreditRules(
       title: "Recent missed payment needs immediate regularisation",
       whyItMatters:
         "Repayment consistency is a key factor in credit reports. Bringing any overdue EMI or card bill current stops further delinquency days from being recorded.",
-      evidenceFromInput:
-        "Payment behaviour selected: Recent missed payment.",
+      evidenceFromInput: "Payment behaviour selected: Recent missed payment.",
       recommendedNextAction:
         "Clear any past-due EMI or card bill as soon as your budget allows, and enable payment reminders ahead of future due dates.",
       supportingInformation:
-        "Consistent on-time payments over subsequent billing cycles gradually rebuild a positive repayment track record without needing any new credit products.",
+        "Latest lender statement or app showing overdue balance, exact due date, and auto-debit / standing instruction setup options.",
       followUpSuggestion:
         "Confirm the overdue status clears on your next lender statement and verify future cycles remain on time.",
     });
@@ -159,7 +189,7 @@ export function evaluateCreditRules(
         ? "Pay more than the minimum amount due whenever cash flow permits, focusing on reducing the revolving balance."
         : "Set up calendar reminders or auto-debit 3 days before each card and loan due date.",
       supportingInformation:
-        "Keeping essential household expenses covered comes first; steady partial reductions and automated reminders protect your payment record sustainably.",
+        "Monthly statement due dates, Total Amount Due vs Minimum Amount Due breakdown, and bank auto-debit mandate.",
       followUpSuggestion:
         "Review your next two billing cycles to ensure every due date is met comfortably ahead of the cutoff.",
     });
@@ -207,7 +237,7 @@ export function evaluateCreditRules(
       recommendedNextAction:
         "Pause non-essential loan and credit card applications for the next few months while focusing on existing balances and on-time payments.",
       supportingInformation:
-        "Credit bureaus consider enquiry recency and frequency alongside overall repayment behaviour, without publishing a fixed point deduction per enquiry.",
+        "Dates of your recent credit applications and the Enquiries section of your latest credit report.",
       followUpSuggestion:
         "Avoid submitting multiple parallel loan applications across lenders when comparing offers.",
     });

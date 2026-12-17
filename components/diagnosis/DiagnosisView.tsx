@@ -22,6 +22,8 @@ interface DiagnosisViewProps {
   onChangeExperimentVariant: (variant: ExperimentVariant) => void;
   onEditProfile: () => void;
   onStartOwnPlan: () => void;
+  onOpenActionCentre: () => void;
+  onOpenProgressTracker: () => void;
 }
 
 const TARGET_PRESETS = [10, 20, 30, 40, 50];
@@ -160,9 +162,10 @@ export function DiagnosisView({
   onChangeExperimentVariant,
   onEditProfile,
   onStartOwnPlan,
+  onOpenActionCentre,
+  onOpenProgressTracker,
 }: DiagnosisViewProps) {
   const [showSecondaryInFocusMode, setShowSecondaryInFocusMode] = useState(true);
-  const [showPhase2Preview, setShowPhase2Preview] = useState(false);
 
   const { utilisation, recommendations, summary } = diagnosis;
   const topRecommendation = summary.topPriorityRecommendation;
@@ -490,60 +493,39 @@ export function DiagnosisView({
         )}
       </section>
 
-      {/* Clear Path to Action Centre (Phase 2) */}
-      <section className="rounded-xl border border-black/15 bg-[#F6F5F4] p-6 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Direct Path to Action Centre & Progress Tracker */}
+      <section className="rounded-xl border border-black/15 bg-[#F6F5F4] p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-[#615D59]">
-              Next in workflow · Phase 2
+              Next step
             </p>
             <h2 className="text-lg font-semibold text-black">
               Action Centre &amp; Credit Report Follow-Through
             </h2>
             <p className="text-sm text-[#615D59]">
-              Turn this diagnosis into a copyable dispute draft, evidence
-              checklist, 30-day RBI dispute tracker, and report recheck log.
+              Update action statuses, adjust your utilisation plan, draft a
+              dispute message, and track your 30-day report recheck.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowPhase2Preview((prev) => !prev)}
-            aria-expanded={showPhase2Preview}
-            className="min-h-[44px] shrink-0 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
-          >
-            {showPhase2Preview
-              ? "Hide Action Centre preview"
-              : "Open Action Centre preview"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenActionCentre}
+              className="min-h-[44px] rounded-lg bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
+            >
+              Open Action Centre
+            </button>
+            <button
+              type="button"
+              onClick={onOpenProgressTracker}
+              className="min-h-[44px] rounded-lg border border-black/15 bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
+            >
+              Progress Tracker
+            </button>
+          </div>
         </div>
-
-        {showPhase2Preview && (
-          <div className="rounded-lg border border-black/10 bg-white p-4 text-sm text-[#615D59] space-y-2">
-            <p className="font-medium text-black">
-              Action Centre tools queued for Phase 2:
-            </p>
-            <ul className="list-disc space-y-1 pl-5">
-              <li>
-                Copyable plain-language dispute template and document checklist
-                for{" "}
-                {profile.discrepancyType !== "none"
-                  ? "your flagged report discrepancy"
-                  : "any future report discrepancies"}
-                .
-              </li>
-              <li>
-                Dispute submission date log, 30-calendar-day resolution
-                checkpoint, and RBI reporting reference dates (9th, 16th, 23rd,
-                and month-end).
-              </li>
-              <li>
-                Report recheck confirmation so outcomes (`corrected`,
-                `unchanged`, or `rejected`) are recorded explicitly.
-              </li>
-            </ul>
-          </div>
-        )}
       </section>
     </div>
   );

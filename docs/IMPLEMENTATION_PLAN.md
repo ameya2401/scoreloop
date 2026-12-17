@@ -20,17 +20,16 @@ This roadmap defines the three delivery phases after project initialisation. Che
 - [x] Build Module B (Diagnosis screen, interactive utilisation planner, priority cards, and Phase 2 Action Centre preview path) in `components/diagnosis/`.
 - [x] Wire `hooks/use-scoreloop.ts` (using `useSyncExternalStore` + `localStorage` persistence) and `app/page.tsx` workspace shell.
 
-## Phase 2: Action Centre and Progress Tracking
-- [ ] Implement plain-language dispute draft generator in `lib/dispute-template.ts` (with non-PII placeholders and evidence checklist).
-- [ ] Build Module C (Utilisation target planner, dispute draft & copy control, payment checklist) in `components/action-centre/`.
-- [ ] Implement versioned `localStorage` persistence and reset logic in `lib/storage.ts`.
-- [ ] Build Module D (Action completion toggles, dispute status & submission date, 30-day follow-up tracker, RBI reference dates display, report recheck verification & outcome selector, reset data button) in `components/progress/`.
-- [ ] Add Experiment A/B view switch (`A_all_together` vs. `B_top_priority_first`) in `components/dashboard/` and diagnosis view.
-- [ ] Polish mobile responsiveness (375px+), keyboard accessibility, and WCAG AA contrast.
+## Phase 2: Action Centre and Progress Tracking (Completed)
+- [x] Implement plain-language dispute draft generator in `lib/dispute-template.ts` (with non-PII placeholders, 5 discrepancy categories, and evidence checklists).
+- [x] Build Module C (`ActionCentreView.tsx`, `UtilisationPlanner.tsx`, `DiscrepancyAssistant.tsx`) with 6 action statuses, copy/edit/reset dispute draft controls, and submission date capture.
+- [x] Expand versioned `localStorage` persistence and reset logic in `lib/storage.ts` (supporting 6 action statuses, dispute records, and report recheck state).
+- [x] Build Module D (`ProgressView.tsx`, `ProgressDashboard.tsx`, `DisputeTracker.tsx`, `ReportRecheckPanel.tsx`) with 30-day checkpoint, RBI reporting reference dates, 5-question recheck, Before/After comparison, and confirmation-gated data reset.
+- [x] Implement privacy-safe analytics wrapper in `lib/analytics.ts` (8 workflow events, strict allowlist sanitization, optional PostHog transport, clean no-op when unconfigured).
+- [x] Add Phase 2 unit tests in `tests/unit/phase2-action-progress.test.ts` and verify `npm test`, `tsc --noEmit`, `npm run lint`, and `npm run build`.
 
 ## Phase 3: Testing, Analytics Verification and Deployment
-- [ ] Implement privacy-safe analytics wrapper in `lib/analytics.ts` (PostHog optional, clean no-op when env vars absent, zero PII/financial figures).
-- [ ] Expand unit tests covering `storage.ts`, `dispute-template.ts`, validation edge cases, and full state transitions.
-- [ ] Add Playwright end-to-end tests in `tests/e2e/` covering Rohan demo load, custom profile entry, utilisation target change, dispute copy, progress tracking across reload, and reset.
-- [ ] Execute full test suite, typecheck, lint, and production `next build`, recording real results in `docs/FAILURE_LOG.md`.
+- [ ] Verify live browser & mobile (`375px`) flows with Playwright E2E tests in `tests/e2e/` (Rohan demo load, custom profile, utilisation target change, dispute copy/edit/reset, progress tracking across refresh, and workspace reset).
+- [ ] Verify optional PostHog integration end-to-end when `NEXT_PUBLIC_POSTHOG_KEY` is provided and confirm zero PII in payloads.
+- [ ] Execute full test suite (unit + E2E), typecheck, lint, and production `next build`, recording real results in `docs/FAILURE_LOG.md`.
 - [ ] Prepare Vercel deployment configuration and verify public deployment URL.

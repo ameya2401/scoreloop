@@ -18,7 +18,15 @@ function buildStepsForFinding(
         "Download your latest credit report and check the Accounts section for the loan's status and reported balance.",
         "Locate your loan closure letter (No Objection Certificate / NOC) and final repayment statement showing zero balance.",
         "Raise an online dispute on the credit bureau portal referencing the account status and outstanding balance fields, and notify the lender's grievance desk with your closure proof.",
-        "Record the submission date and recheck your report after the 30-calendar-day resolution window.",
+        "Record the submission date and recheck your report against the 30-calendar-day resolution framework.",
+      ];
+
+    case "incorrect_outstanding_balance":
+      return [
+        "Inspect the Current Balance and Date Reported fields in the Accounts section of your latest credit report.",
+        "Compare those figures against your latest lender statement and any recent payment receipts.",
+        "Raise a balance-correction dispute via the credit bureau's official online dispute portal and share the statement with the lender's support desk.",
+        "Record the submission date and verify the updated balance in your next credit report check.",
       ];
 
     case "unknown_account":
@@ -26,7 +34,7 @@ function buildStepsForFinding(
         "Open the Accounts section of your latest credit report and note the lender name, account type, and opening date.",
         "Check whether the entry belongs to a co-signed loan, an old retail finance facility, or a lender name different from a merchant brand.",
         "If you still do not recognise it, contact the reporting lender in writing and submit a bureau dispute for verification.",
-        "Monitor the dispute status and recheck your report once the lender responds.",
+        "Monitor the dispute status through the official bureau portal and recheck your report once the lender responds.",
       ];
 
     case "incorrect_late_payment":
@@ -109,6 +117,7 @@ export function buildRecommendations(
       whyItMatters: finding.whyItMatters,
       relevantInput: finding.evidenceFromInput,
       recommendedAction: finding.recommendedNextAction,
+      supportingInformation: finding.supportingInformation,
       steps: buildStepsForFinding(finding, profile, utilisation),
       suggestedFollowUp: finding.followUpSuggestion,
     };

@@ -28,7 +28,10 @@ export function calculateUtilisationPercent(
   if (!Number.isFinite(creditCardLimitInr) || creditCardLimitInr <= 0) {
     return null;
   }
-  if (!Number.isFinite(outstandingCardBalanceInr) || outstandingCardBalanceInr < 0) {
+  if (
+    !Number.isFinite(outstandingCardBalanceInr) ||
+    outstandingCardBalanceInr < 0
+  ) {
     return 0;
   }
   const rawPercent = (outstandingCardBalanceInr / creditCardLimitInr) * 100;
@@ -67,7 +70,10 @@ export function calculateUtilisationSummary(
   }
 
   const targetBalanceInr = Math.round(safeLimit * (targetPercent / 100));
-  const paydownNeededInr = Math.max(0, Math.round(safeBalance - targetBalanceInr));
+  const paydownNeededInr = Math.max(
+    0,
+    Math.round(safeBalance - targetBalanceInr),
+  );
 
   return {
     percent,
@@ -89,9 +95,9 @@ export function formatInr(amount: number): string {
 }
 
 /**
- * Add calendar days to an ISO YYYY-MM-DD date string using UTC to avoid timezone shifts.
+ * Parse an ISO YYYY-MM-DD date into UTC Date, or null if invalid.
  */
-export function addCalendarDaysIso(isoDate: string, days: number): string | null {
+export function parseIsoDateUtc(isoDate: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
   if (!match) return null;
 
@@ -108,6 +114,88 @@ export function addCalendarDaysIso(isoDate: string, days: number): string | null
     return null;
   }
 
+  return date;
+}
+
+/**
+ * Add calendar days to an ISO YYYY-MM-DD date string using UTC to avoid timezone shifts.
+ */
+export function addCalendarDaysIso(isoDate: string, days: number): string | null {
+  const date = parseIsoDateUtc(isoDate);
+  if (!date) return null;
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Compute whole calendar days elapsed from startIsoDate to endIsoDate (clamped at 0).
+ */
+export function calculateDaysElapsed(
+  startIsoDate: string,
+  endIsoDate: string = new Date().toISOString().slice(0, 10),
+): number | null {
+  const start = parseIsoDateUtc(startIsoDate);
+  const end = parseIsoDateUtc(endIsoDate);
+  if (!start || !end) return null;
+  const diffMs = end.getTime() - start.getTime();
+  return Math.max(0, Math.floor(diffMs / 86_400_000));
+}
+
+export interface RbiReportingReferenceDate {
+  date: string;
+  cycleLabel: string;
+  submissionType: "Incremental update" | "Full monthly file";
+}
+
+/**
+ * Return the next `count` institutional credit-reporting reference dates
+ * under RBI CIC Amendment Directions, 2025 (effective July 1, 2026:
+ * 9th, 16th, 23rd, and last day of the month).
+ */
+export function getNextRbiReportingReferenceDates(
+  fromIsoDate: string = new Date().toISOString().slice(0, 10),
+  count: number = 4,
+): RbiReportingReferenceDate[] {
+  const start = parseIsoDateUtc(fromIsoDate) ?? new Date();
+  const results: RbiReportingReferenceDate[] = [];
+  let year = start.getUTCFullYear();
+  let month = start.getUTCMonth();
+
+  while (results.length < count) {
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const candidates: Array<{
+      day: number;
+      cycleLabel: string;
+      submissionType: "Incremental update" | "Full monthly file";
+    }> = [
+      { day: 9, cycleLabel: "9th of month", submissionType: "Incremental update" },
+      { day: 16, cycleLabel: "16th of month", submissionType: "Incremental update" },
+      { day: 23, cycleLabel: "23rd of month", submissionType: "Incremental update" },
+      {
+        day: lastDay,
+        cycleLabel: "Last day of month",
+        submissionType: "Full monthly file",
+      },
+    ];
+
+    for (const candidate of candidates) {
+      const candidateDate = new Date(Date.UTC(year, month, candidate.day));
+      if (candidateDate.getTime() >= start.getTime()) {
+        results.push({
+          date: candidateDate.toISOString().slice(0, 10),
+          cycleLabel: candidate.cycleLabel,
+          submissionType: candidate.submissionType,
+        });
+        if (results.length >= count) break;
+      }
+    }
+
+    month += 1;
+    if (month > 11) {
+      month = 0;
+      year += 1;
+    }
+  }
+
+  return results;
 }

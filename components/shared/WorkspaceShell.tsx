@@ -8,6 +8,7 @@ interface WorkspaceShellProps {
   hasProfile: boolean;
   isDemo: boolean;
   storageWarning: string | null;
+  onNavigate: (view: WorkspaceView) => void;
   onGoHome: () => void;
   onEditProfile: () => void;
   onLoadDemo: () => void;
@@ -15,11 +16,18 @@ interface WorkspaceShellProps {
   children: React.ReactNode;
 }
 
+const WORKSPACE_TABS: Array<{ id: WorkspaceView; label: string }> = [
+  { id: "diagnosis", label: "Diagnosis" },
+  { id: "action-centre", label: "Action Centre" },
+  { id: "progress", label: "Progress Tracker" },
+];
+
 export function WorkspaceShell({
   view,
   hasProfile,
   isDemo,
   storageWarning,
+  onNavigate,
   onGoHome,
   onEditProfile,
   onLoadDemo,
@@ -27,6 +35,10 @@ export function WorkspaceShell({
   children,
 }: WorkspaceShellProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
+
+  const inActiveWorkspace =
+    hasProfile &&
+    (view === "diagnosis" || view === "action-centre" || view === "progress");
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-black">
@@ -87,7 +99,7 @@ export function WorkspaceShell({
               </button>
             )}
 
-            {hasProfile && view === "diagnosis" && (
+            {inActiveWorkspace && (
               <button
                 type="button"
                 onClick={onEditProfile}
@@ -130,6 +142,34 @@ export function WorkspaceShell({
             )}
           </nav>
         </div>
+
+        {inActiveWorkspace && (
+          <div className="border-t border-black/10 bg-[#F9F9F8]">
+            <nav
+              aria-label="Workspace modules"
+              className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto px-4 py-1.5 sm:px-6"
+            >
+              {WORKSPACE_TABS.map((tab) => {
+                const active = view === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onNavigate(tab.id)}
+                    aria-current={active ? "page" : undefined}
+                    className={`min-h-[44px] shrink-0 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE] ${
+                      active
+                        ? "bg-white text-black border border-black/15"
+                        : "text-[#615D59] hover:bg-black/5 hover:text-black"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        )}
       </header>
 
       {storageWarning && (
@@ -141,7 +181,7 @@ export function WorkspaceShell({
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </main>
 

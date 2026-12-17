@@ -10,25 +10,25 @@ Measure whether users move beyond checking a credit score to completing concrete
 
 ## Core Funnel
 
-1. **Profile Entered / Demo Loaded** (`profile_submitted` / `demo_profile_loaded`)
-2. **Diagnosis Viewed** (`diagnosis_generated`)
-3. **Action Engaged** (`utilisation_target_updated` / `dispute_draft_copied`)
-4. **Action Completed** (`action_marked_complete` / `dispute_marked_submitted`)
-5. **Follow-Through Verified** (`report_recheck_recorded`)
+1. **Onboarding Started** (`profile_started`)
+2. **Profile Completed / Demo Loaded** (`profile_completed` / `demo_profile_loaded`)
+3. **Action Plan Generated** (`plan_generated`)
+4. **Action Centre Viewed** (`action_viewed`)
+5. **Action Completed or Dispute Initiated** (`action_completed` / `dispute_started`)
+6. **Follow-Through Verified** (`report_rechecked`)
 
-## Event Taxonomy
+## Event Taxonomy (Implemented in `lib/analytics.ts`)
 
-| Event Name | Trigger | Allowed Properties (Non-PII Only) |
+| Event Name | Trigger | Allowed Properties (Allowlist-Sanitized Only) |
 | :--- | :--- | :--- |
-| `demo_profile_loaded` | User loads Rohan's synthetic profile | `experiment_variant` |
-| `profile_submitted` | User saves a custom profile | `has_score_provided` (boolean), `discrepancy_category` (enum), `finding_count` (number), `experiment_variant` |
-| `diagnosis_generated` | Rules engine completes evaluation | `top_rule_id`, `behavioural_count`, `accuracy_count`, `experiment_variant` |
-| `utilisation_target_updated` | User adjusts target utilisation | `target_percent` (number only, never balance or limit) |
-| `dispute_draft_copied` | User copies generated dispute message | `discrepancy_category` (enum) |
-| `action_marked_complete` | User marks a checklist action done | `action_kind`, `priority_rank` |
-| `dispute_status_updated` | User updates dispute lifecycle stage | `dispute_status` |
-| `report_recheck_recorded` | User records report recheck outcome | `recheck_outcome` (`corrected` \| `unchanged` \| `rejected`) |
-| `workspace_reset` | User clears local workspace data | `had_completed_actions` (boolean) |
+| `profile_started` | User opens guided onboarding | `experiment_variant` |
+| `profile_completed` | User saves a custom profile | `is_demo` (boolean), `has_score_provided` (boolean), `discrepancy_category` (enum), `experiment_variant` |
+| `demo_profile_loaded` | User loads Rohan's synthetic profile | `is_demo` (`true`), `experiment_variant` |
+| `plan_generated` | Rules engine completes evaluation | `is_demo`, `finding_count`, `accuracy_count`, `behavioural_count`, `discrepancy_category`, `experiment_variant` |
+| `action_viewed` | User opens Action Centre | `experiment_variant` |
+| `action_completed` | User marks an action `completed` or `resolved` | `action_kind`, `action_status`, `experiment_variant` |
+| `dispute_started` | User sets dispute status to `submitted` or logs submission date | `discrepancy_category`, `dispute_status`, `experiment_variant` |
+| `report_rechecked` | User records a report check outcome | `recheck_outcome` (`corrected` \| `partially_updated` \| `unchanged` \| `rejected`), `discrepancy_category`, `experiment_variant` |
 
 ## Guardrail Metrics
 
@@ -40,10 +40,8 @@ Measure whether users move beyond checking a credit score to completing concrete
 
 ScoreLoop **MUST NEVER** send any of the following to PostHog or any analytics provider:
 
-- Credit score numbers.
-- Credit card limits, balances, or loan amounts.
-- Utilisation rupee paydown amounts.
+- Credit scores, rupee balances, card limits, loan amounts, and dispute message contents.
 - Free-text user notes or account descriptions.
-- Names, email addresses, IP-derived identities, PAN, Aadhaar, or account numbers.
+- Names, email addresses, IP-derived identities, PAN, Aadhaar, or loan identifiers.
 
-When `NEXT_PUBLIC_POSTHOG_KEY` is not set, `lib/analytics.ts` operates as a silent no-op without throwing errors or making network requests.
+`lib/analytics.ts` enforces a strict property allowlist (`sanitizeAnalyticsProperties`) and rejects PAN/Aadhaar patterns even inside allowed string fields. When `NEXT_PUBLIC_POSTHOG_KEY` is not set, `lib/analytics.ts` operates as a silent no-op without throwing errors or making network requests.

@@ -26,4 +26,4 @@ Indian consumers facing multiple credit issues (such as high card utilisation al
 
 ## MVP Implementation Note
 
-Because the MVP has no backend user database, the workspace supports deterministic variant assignment persisted in `localStorage` (plus a transparent preview toggle for interview/demo walkthroughs) and emits only `experiment_variant` as a non-PII event property when PostHog is configured.
+Because the MVP has no backend user database, the workspace persists the active `experimentVariant` (`B_top_priority_first` or `A_all_together`) in `localStorage` with a live toggle in Diagnosis, and emits only `experiment_variant` as a non-PII event property across `profile_started`, `profile_completed`, `demo_profile_loaded`, `plan_generated`, `action_viewed`, `action_completed`, `dispute_started`, and `report_rechecked`.
