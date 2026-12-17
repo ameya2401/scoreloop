@@ -6,11 +6,11 @@ All verification checks are initially marked `NOT TESTED` at project initialisat
 
 | Check / Suite | Scope | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| TypeScript Check (`npx tsc --noEmit`) | All source and test files | PASSED | Zero errors after final Phase 1 edit |
-| ESLint (`npm run lint`) | App, components, hooks, and lib | PASSED | Zero errors/warnings after `useSyncExternalStore` refactor |
-| Unit Tests (`npm test`) | `tests/unit/credit-engine.test.ts`, `tests/unit/validation-storage.test.ts` | PASSED (17/17) | Covers calculations, edge cases, rules, priority order, validation, and `localStorage` |
+| TypeScript Check (`npx tsc --noEmit`) | All source and test files | PASSED | Zero errors after final Phase 2 edit |
+| ESLint (`npm run lint`) | App, components, hooks, and lib | PASSED | Zero errors/warnings in Phase 2 |
+| Unit Tests (`npm test`) | `credit-engine.test.ts`, `validation-storage.test.ts`, `phase2-action-progress.test.ts` | PASSED (28/28) | Covers Phase 1 + Phase 2 dispute templates, RBI dates, storage, and analytics sanitization |
 | Production Build (`npm run build`) | Next.js App Router bundle | PASSED | Static prerender of `/` and `/_not-found` succeeded |
-| E2E Tests (`npx playwright test`) | Core user journeys & 375px mobile layout | NOT TESTED | Scheduled for Phase 3 |
+| E2E Tests (`npx playwright test`) | Core user journeys & 375px mobile layout | NOT TESTED | Scheduled for Phase 3 (live Chrome DevTools check blocked earlier due to remote debugging disabled) |
 
 ## Recorded Failures & Resolutions
 

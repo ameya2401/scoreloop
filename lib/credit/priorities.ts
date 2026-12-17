@@ -18,17 +18,13 @@ const TIER_LABELS: Record<number, PriorityLabel> = {
 const ACCURACY_RULE_SUBORDER: Partial<Record<RuleId, number>> = {
   unknown_account: 1,
   paid_loan_showing_active: 2,
-  incorrect_late_payment: 3,
-  unknown_enquiry: 4,
+  incorrect_outstanding_balance: 3,
+  incorrect_late_payment: 4,
+  unknown_enquiry: 5,
 };
 
 /**
  * Determine the priority tier (1 = highest urgency, 5 = lowest) for a finding.
- * 1. Potential inaccurate account reporting requiring investigation.
- * 2. Active payment problems (recent missed payment).
- * 3. High credit utilisation (high severity >= 75%, then medium > 30%).
- * 4. Payment-management risks (occasional delay / minimum due only).
- * 5. Review of recent enquiries.
  */
 export function getPriorityTier(
   finding: UnrankedFinding,

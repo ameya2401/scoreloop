@@ -26,21 +26,23 @@ flowchart TD
 
 ### 2. UI Components (`components/`)
 - `components/onboarding/`: `LandingHero.tsx` (product positioning + entry actions) and `ProfileOnboardingForm.tsx` (3-step guided intake, validation, and demo loader).
-- `components/diagnosis/`: `DiagnosisView.tsx` (profile summary, interactive utilisation planner, Experiment A/B priority switch, top-priority & secondary recommendation cards, and Phase 2 Action Centre preview).
-- `components/shared/`: `WorkspaceShell.tsx` (sticky navigation header, inline reset confirmation, storage warnings, and non-bureau disclaimer footer).
-- `components/dashboard/`, `components/action-centre/`, `components/progress/`: Reserved for Phase 2 workspace expansion.
+- `components/diagnosis/`: `DiagnosisView.tsx` (profile summary, interactive utilisation planner, Experiment A/B priority switch, top-priority & secondary recommendation cards, and direct navigation to Action Centre and Progress Tracker).
+- `components/action-centre/`: `ActionCentreView.tsx` (6-status action list), `UtilisationPlanner.tsx` (interactive target calculator + responsible-finance notice), and `DiscrepancyAssistant.tsx` (5 discrepancy categories, evidence checklist, editable/copyable/resettable dispute draft, and submission date recorder).
+- `components/progress/`: `ProgressView.tsx`, `ProgressDashboard.tsx` (real stored metrics without fake charts), `DisputeTracker.tsx` (days elapsed, 30-day checkpoint, follow-up/review dates, RBI reporting reference dates), and `ReportRecheckPanel.tsx` (5-question verification + Before/After comparison).
+- `components/shared/`: `WorkspaceShell.tsx` (sticky header, workspace tabs, inline reset confirmation, storage warnings, and non-bureau disclaimer footer).
 
 ### 3. Deterministic Domain Logic (`lib/`)
 - `lib/types.ts`: Strict TypeScript interfaces for the entire domain.
 - `lib/validation.ts`: Pure onboarding input validation (non-negative bounds, score range `300-900`, explicit explanation requirement when `balance > limit`, and PAN/Aadhaar pattern checks).
-- `lib/credit/calculations.ts`: Pure math helpers (utilisation percentage, target balance, rupee paydown delta, INR formatting, calendar-day UTC helper).
-- `lib/credit/rules.ts`: Individual deterministic rules for utilisation, payment management risks, paid-but-active loans, unknown accounts, late-payment errors, unknown enquiries, and high enquiry counts.
+- `lib/credit/calculations.ts`: Pure math helpers (utilisation percentage, target balance, rupee paydown delta, INR formatting, calendar-day UTC helpers, days elapsed, and next RBI reporting reference dates).
+- `lib/credit/rules.ts`: Individual deterministic rules for utilisation, payment management risks, paid-but-active loans, incorrect balances, unknown accounts, late-payment errors, unknown enquiries, and high enquiry counts.
 - `lib/credit/priorities.ts`: Deterministic 5-tier comparator ranking findings by urgency and actionability.
-- `lib/credit/recommendations.ts`: Generates structured recommendations (title, priority, why it matters, user input, recommended action, steps, follow-up).
+- `lib/credit/recommendations.ts`: Generates structured recommendations (title, priority, why it matters, user input, recommended action, supporting information, steps, follow-up).
 - `lib/credit/engine.ts`: Single entry point `diagnoseCreditProfile(profile, targetUtilisation)` returning sorted findings, utilisation summary, and recommendations.
+- `lib/dispute-template.ts`: Discrepancy guidance, evidence checklists, and editable plain-language dispute draft generator with non-PII placeholders.
 - `lib/demo-data.ts`: Pre-configured synthetic profile for Rohan.
-- `lib/storage.ts`: Versioned `localStorage` read/write/reset utilities with safe JSON parsing, exception handling, and schema fallback.
-- `lib/dispute-template.ts` & `lib/analytics.ts`: Scheduled for Phase 2 and Phase 3.
+- `lib/storage.ts`: Versioned `localStorage` read/write/reset utilities with safe JSON parsing, exception handling, backward-compatible status migration, and schema fallback.
+- `lib/analytics.ts`: Privacy-safe event wrapper with strict non-PII allowlist sanitization and optional PostHog `/capture/` transport (no-op when `NEXT_PUBLIC_POSTHOG_KEY` is unconfigured).
 
 ### 4. State Hook (`hooks/use-scoreloop.ts`)
 Uses React `useSyncExternalStore` to coordinate SSR-safe `localStorage` hydration, live deterministic re-diagnosis on profile or target-utilisation changes, Experiment A/B view switching, demo loading, and full state reset.

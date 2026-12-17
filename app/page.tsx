@@ -1,8 +1,10 @@
 "use client";
 
+import { ActionCentreView } from "@/components/action-centre/ActionCentreView";
 import { DiagnosisView } from "@/components/diagnosis/DiagnosisView";
 import { LandingHero } from "@/components/onboarding/LandingHero";
 import { ProfileOnboardingForm } from "@/components/onboarding/ProfileOnboardingForm";
+import { ProgressView } from "@/components/progress/ProgressView";
 import { WorkspaceShell } from "@/components/shared/WorkspaceShell";
 import { useScoreLoop } from "@/hooks/use-scoreloop";
 
@@ -13,6 +15,7 @@ export default function HomePage() {
     state,
     diagnosis,
     storageWarning,
+    setView,
     startOnboarding,
     editProfile,
     goToLanding,
@@ -20,6 +23,11 @@ export default function HomePage() {
     submitProfile,
     updateTargetUtilisation,
     setExperimentVariant,
+    updateActionStatus,
+    updateDispute,
+    toggleDisputeEvidence,
+    resetDisputeMessage,
+    recordReportRecheck,
     resetWorkspace,
   } = useScoreLoop();
 
@@ -29,6 +37,7 @@ export default function HomePage() {
       hasProfile={state.profile !== null}
       isDemo={state.profile?.isDemo ?? false}
       storageWarning={storageWarning}
+      onNavigate={setView}
       onGoHome={goToLanding}
       onEditProfile={editProfile}
       onLoadDemo={loadDemoProfile}
@@ -60,17 +69,42 @@ export default function HomePage() {
           onChangeExperimentVariant={setExperimentVariant}
           onEditProfile={editProfile}
           onStartOwnPlan={startOnboarding}
+          onOpenActionCentre={() => setView("action-centre")}
+          onOpenProgressTracker={() => setView("progress")}
+        />
+      ) : view === "action-centre" && state.profile && diagnosis ? (
+        <ActionCentreView
+          profile={state.profile}
+          diagnosis={diagnosis}
+          targetUtilisationPercent={state.targetUtilisationPercent}
+          actionStatuses={state.actionStatuses}
+          dispute={state.dispute}
+          onChangeTargetUtilisation={updateTargetUtilisation}
+          onUpdateActionStatus={updateActionStatus}
+          onUpdateDispute={updateDispute}
+          onToggleEvidence={toggleDisputeEvidence}
+          onResetDisputeMessage={resetDisputeMessage}
+          onGoToProgress={() => setView("progress")}
+        />
+      ) : view === "progress" && state.profile && diagnosis ? (
+        <ProgressView
+          profile={state.profile}
+          diagnosis={diagnosis}
+          actionStatuses={state.actionStatuses}
+          dispute={state.dispute}
+          recheck={state.recheck}
+          onUpdateActionStatus={updateActionStatus}
+          onUpdateDispute={updateDispute}
+          onRecordRecheck={recordReportRecheck}
+          onGoToActionCentre={() => setView("action-centre")}
+          onResetWorkspace={resetWorkspace}
         />
       ) : (
         <LandingHero
           hasSavedProfile={state.profile !== null}
           onStartPlan={startOnboarding}
           onExploreDemo={loadDemoProfile}
-          onResumeSaved={() => {
-            if (state.profile) {
-              submitProfile(state.profile);
-            }
-          }}
+          onResumeSaved={() => setView("diagnosis")}
         />
       )}
     </WorkspaceShell>

@@ -1,24 +1,53 @@
 "use client";
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { clampTargetUtilisationPercent } from "@/lib/credit/calculations";
+import { trackEvent } from "@/lib/analytics";
+import {
+  addCalendarDaysIso,
+  clampTargetUtilisationPercent,
+} from "@/lib/credit/calculations";
 import { diagnoseCreditProfile } from "@/lib/credit/engine";
 import { createRohanDemoProfile } from "@/lib/demo-data";
 import {
+  buildDefaultDisputeInputFromProfile,
+  getDiscrepancyGuidance,
+} from "@/lib/dispute-template";
+import {
   clearWorkspaceState,
+  createDefaultDisputeRecord,
   createInitialState,
   loadWorkspaceState,
   saveWorkspaceState,
   type StorageLoadResult,
 } from "@/lib/storage";
 import type {
+  ActionStatus,
   CreditProfile,
   DiagnosisResult,
+  DisputeRecord,
   ExperimentVariant,
+  RecheckAnswer,
+  RecheckOutcome,
   ScoreLoopState,
 } from "@/lib/types";
 
-export type WorkspaceView = "landing" | "onboarding" | "diagnosis";
+export type WorkspaceView =
+  | "landing"
+  | "onboarding"
+  | "diagnosis"
+  | "action-centre"
+  | "progress";
+
+export interface ReportRecheckSubmission {
+  recheckedDate: string;
+  accountChanged: RecheckAnswer;
+  markedClosed: RecheckAnswer;
+  outstandingCorrected: RecheckAnswer;
+  stillUnresolved: "yes" | "no";
+  disputeRejected: "yes" | "no";
+  outcome: RecheckOutcome;
+  summaryNote?: string;
+}
 
 export interface UseScoreLoopReturn {
   hydrated: boolean;
@@ -26,6 +55,7 @@ export interface UseScoreLoopReturn {
   state: ScoreLoopState;
   diagnosis: DiagnosisResult | null;
   storageWarning: string | null;
+  setView: (view: WorkspaceView) => void;
   startOnboarding: () => void;
   editProfile: () => void;
   goToLanding: () => void;
@@ -33,6 +63,11 @@ export interface UseScoreLoopReturn {
   submitProfile: (profile: CreditProfile) => void;
   updateTargetUtilisation: (percent: number) => void;
   setExperimentVariant: (variant: ExperimentVariant) => void;
+  updateActionStatus: (recommendationId: string, status: ActionStatus) => void;
+  updateDispute: (patch: Partial<DisputeRecord>) => void;
+  toggleDisputeEvidence: (itemLabel: string) => void;
+  resetDisputeMessage: () => void;
+  recordReportRecheck: (submission: ReportRecheckSubmission) => void;
   resetWorkspace: () => void;
 }
 
@@ -72,6 +107,29 @@ function subscribeHydration(): () => void {
   return () => {};
 }
 
+function seedDisputeFromProfile(
+  profile: CreditProfile,
+  existingDispute: DisputeRecord,
+): DisputeRecord {
+  if (profile.discrepancyType === "none") {
+    return existingDispute.discrepancyType === "none"
+      ? existingDispute
+      : createDefaultDisputeRecord();
+  }
+  const guidance = getDiscrepancyGuidance(profile.discrepancyType);
+  const defaults = buildDefaultDisputeInputFromProfile(profile);
+
+  return {
+    ...createDefaultDisputeRecord(),
+    discrepancyType: profile.discrepancyType,
+    fieldToCheck: guidance.fieldToCheck,
+    accountType: defaults.accountType ?? "",
+    reportedDiscrepancyText: defaults.reportedDiscrepancyText ?? "",
+    correctInfoText: defaults.correctInfoText ?? "",
+    supportingDocsText: defaults.supportingDocsText ?? "",
+  };
+}
+
 export function useScoreLoop(): UseScoreLoopReturn {
   const hydrated = useSyncExternalStore(
     subscribeHydration,
@@ -95,7 +153,22 @@ export function useScoreLoop(): UseScoreLoopReturn {
     emitChange();
   }, []);
 
+  const setView = useCallback(
+    (nextView: WorkspaceView) => {
+      if (nextView === "action-centre") {
+        trackEvent("action_viewed", {
+          experiment_variant: getClientSnapshot().state.experimentVariant,
+        });
+      }
+      setViewOverride(nextView);
+    },
+    [],
+  );
+
   const startOnboarding = useCallback(() => {
+    trackEvent("profile_started", {
+      experiment_variant: getClientSnapshot().state.experimentVariant,
+    });
     setViewOverride("onboarding");
   }, []);
 
@@ -110,10 +183,27 @@ export function useScoreLoop(): UseScoreLoopReturn {
   const loadDemoProfile = useCallback(() => {
     const current = getClientSnapshot().state;
     const demo = createRohanDemoProfile();
+    const result = diagnoseCreditProfile(demo, 30);
+
     persist({
-      ...current,
+      ...createInitialState(),
       profile: demo,
       targetUtilisationPercent: 30,
+      dispute: seedDisputeFromProfile(demo, current.dispute),
+      experimentVariant: current.experimentVariant,
+    });
+
+    trackEvent("demo_profile_loaded", {
+      is_demo: true,
+      experiment_variant: current.experimentVariant,
+    });
+    trackEvent("plan_generated", {
+      is_demo: true,
+      finding_count: result.summary.totalIssues,
+      accuracy_count: result.summary.accuracyIssuesCount,
+      behavioural_count: result.summary.behaviouralIssuesCount,
+      discrepancy_category: demo.discrepancyType,
+      experiment_variant: current.experimentVariant,
     });
     setViewOverride("diagnosis");
   }, [persist]);
@@ -121,9 +211,30 @@ export function useScoreLoop(): UseScoreLoopReturn {
   const submitProfile = useCallback(
     (profile: CreditProfile) => {
       const current = getClientSnapshot().state;
+      const result = diagnoseCreditProfile(
+        profile,
+        current.targetUtilisationPercent,
+      );
+
       persist({
         ...current,
         profile,
+        dispute: seedDisputeFromProfile(profile, current.dispute),
+      });
+
+      trackEvent("profile_completed", {
+        is_demo: profile.isDemo,
+        has_score_provided: profile.creditScore !== undefined,
+        discrepancy_category: profile.discrepancyType,
+        experiment_variant: current.experimentVariant,
+      });
+      trackEvent("plan_generated", {
+        is_demo: profile.isDemo,
+        finding_count: result.summary.totalIssues,
+        accuracy_count: result.summary.accuracyIssuesCount,
+        behavioural_count: result.summary.behaviouralIssuesCount,
+        discrepancy_category: profile.discrepancyType,
+        experiment_variant: current.experimentVariant,
       });
       setViewOverride("diagnosis");
     },
@@ -152,6 +263,144 @@ export function useScoreLoop(): UseScoreLoopReturn {
     [persist],
   );
 
+  const updateActionStatus = useCallback(
+    (recommendationId: string, status: ActionStatus) => {
+      const current = getClientSnapshot().state;
+      persist({
+        ...current,
+        actionStatuses: {
+          ...current.actionStatuses,
+          [recommendationId]: {
+            status,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      });
+
+      if (status === "completed" || status === "resolved") {
+        trackEvent("action_completed", {
+          action_kind: recommendationId,
+          action_status: status,
+          experiment_variant: current.experimentVariant,
+        });
+      }
+    },
+    [persist],
+  );
+
+  const updateDispute = useCallback(
+    (patch: Partial<DisputeRecord>) => {
+      const current = getClientSnapshot().state;
+      const merged: DisputeRecord = {
+        ...current.dispute,
+        ...patch,
+      };
+
+      if (patch.discrepancyType && patch.discrepancyType !== "none") {
+        const guidance = getDiscrepancyGuidance(patch.discrepancyType);
+        merged.fieldToCheck = guidance.fieldToCheck;
+        if (!patch.supportingDocsText && current.dispute.discrepancyType !== patch.discrepancyType) {
+          merged.supportingDocsText = guidance.evidenceChecklist.join(", ");
+        }
+      }
+
+      if (patch.submissionDate !== undefined) {
+        if (patch.submissionDate) {
+          const checkpoint = addCalendarDaysIso(patch.submissionDate, 30);
+          merged.regulatoryCheckpointDate = checkpoint ?? undefined;
+          if (!merged.followUpDate && checkpoint) {
+            merged.followUpDate = checkpoint;
+          }
+        } else {
+          merged.regulatoryCheckpointDate = undefined;
+        }
+      }
+
+      const becameSubmitted =
+        current.dispute.status !== "submitted" &&
+        merged.status === "submitted";
+      const addedSubmissionDate =
+        !current.dispute.submissionDate && Boolean(merged.submissionDate);
+
+      persist({
+        ...current,
+        dispute: merged,
+      });
+
+      if (becameSubmitted || addedSubmissionDate) {
+        trackEvent("dispute_started", {
+          discrepancy_category: merged.discrepancyType,
+          dispute_status: merged.status,
+          experiment_variant: current.experimentVariant,
+        });
+      }
+    },
+    [persist],
+  );
+
+  const toggleDisputeEvidence = useCallback(
+    (itemLabel: string) => {
+      const current = getClientSnapshot().state;
+      const prevChecked = Boolean(current.dispute.evidenceChecked[itemLabel]);
+      persist({
+        ...current,
+        dispute: {
+          ...current.dispute,
+          evidenceChecked: {
+            ...current.dispute.evidenceChecked,
+            [itemLabel]: !prevChecked,
+          },
+        },
+      });
+    },
+    [persist],
+  );
+
+  const resetDisputeMessage = useCallback(() => {
+    const current = getClientSnapshot().state;
+    persist({
+      ...current,
+      dispute: {
+        ...current.dispute,
+        customMessage: undefined,
+      },
+    });
+  }, [persist]);
+
+  const recordReportRecheck = useCallback(
+    (submission: ReportRecheckSubmission) => {
+      const current = getClientSnapshot().state;
+      const nextCount = (current.recheck.recheckCount ?? 0) + 1;
+
+      persist({
+        ...current,
+        dispute: {
+          ...current.dispute,
+          lastReportReviewDate: submission.recheckedDate,
+        },
+        recheck: {
+          rechecked: true,
+          recheckCount: nextCount,
+          recheckedDate: submission.recheckedDate,
+          outcome: submission.outcome,
+          accountChanged: submission.accountChanged,
+          markedClosed: submission.markedClosed,
+          outstandingCorrected: submission.outstandingCorrected,
+          stillUnresolved: submission.stillUnresolved,
+          disputeRejected: submission.disputeRejected,
+          summaryNote: submission.summaryNote?.trim() || undefined,
+        },
+      });
+
+      trackEvent("report_rechecked", {
+        recheck_outcome: submission.outcome,
+        discrepancy_category: current.dispute.discrepancyType,
+        experiment_variant: current.experimentVariant,
+      });
+    },
+    [persist],
+  );
+
   const resetWorkspace = useCallback(() => {
     const err = clearWorkspaceState();
     clientSnapshot = { state: createInitialState(), error: err };
@@ -173,6 +422,7 @@ export function useScoreLoop(): UseScoreLoopReturn {
     state: snapshot.state,
     diagnosis,
     storageWarning: snapshot.error,
+    setView,
     startOnboarding,
     editProfile,
     goToLanding,
@@ -180,6 +430,11 @@ export function useScoreLoop(): UseScoreLoopReturn {
     submitProfile,
     updateTargetUtilisation,
     setExperimentVariant,
+    updateActionStatus,
+    updateDispute,
+    toggleDisputeEvidence,
+    resetDisputeMessage,
+    recordReportRecheck,
     resetWorkspace,
   };
 }

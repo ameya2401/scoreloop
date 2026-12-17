@@ -8,6 +8,7 @@ export type PaymentBehaviour =
 export type DiscrepancyType =
   | "none"
   | "paid_loan_showing_active"
+  | "incorrect_outstanding_balance"
   | "unknown_account"
   | "incorrect_late_payment"
   | "unknown_enquiry";
@@ -47,6 +48,7 @@ export type RuleId =
   | "high_utilisation"
   | "payment_management_risk"
   | "paid_loan_showing_active"
+  | "incorrect_outstanding_balance"
   | "unknown_account"
   | "incorrect_late_payment"
   | "unknown_enquiry"
@@ -95,6 +97,7 @@ export interface Recommendation {
   whyItMatters: string;
   relevantInput: string;
   recommendedAction: string;
+  supportingInformation: string;
   steps: string[];
   suggestedFollowUp: string;
 }
@@ -114,30 +117,64 @@ export interface DiagnosisResult {
   summary: DiagnosisSummary;
 }
 
-export type ActionStatus = "pending" | "completed";
+export type ActionStatus =
+  | "not_started"
+  | "in_progress"
+  | "completed"
+  | "verification_needed"
+  | "resolved"
+  | "unable_to_resolve";
+
+export interface ActionStatusEntry {
+  status: ActionStatus;
+  updatedAt?: string;
+}
 
 export type DisputeStatus =
   | "not_started"
   | "evidence_gathered"
   | "submitted"
   | "under_review"
-  | "resolved";
+  | "resolved"
+  | "unable_to_resolve";
 
 export interface DisputeRecord {
   status: DisputeStatus;
+  discrepancyType: DiscrepancyType;
   fieldToCheck: string;
+  lenderOrBureauName: string;
+  accountType: string;
+  reportedDiscrepancyText: string;
+  correctInfoText: string;
+  eventDate: string;
+  supportingDocsText: string;
+  customMessage?: string;
+  evidenceChecked: Record<string, boolean>;
   submissionDate?: string;
   regulatoryCheckpointDate?: string;
   followUpDate?: string;
+  lastReportReviewDate?: string;
   notes?: string;
 }
 
-export type RecheckOutcome = "pending" | "corrected" | "unchanged" | "rejected";
+export type RecheckAnswer = "yes" | "no" | "not_applicable";
+export type RecheckOutcome =
+  | "pending"
+  | "corrected"
+  | "partially_updated"
+  | "unchanged"
+  | "rejected";
 
 export interface ReportRecheckRecord {
   rechecked: boolean;
+  recheckCount: number;
   recheckedDate?: string;
   outcome: RecheckOutcome;
+  accountChanged?: RecheckAnswer;
+  markedClosed?: RecheckAnswer;
+  outstandingCorrected?: RecheckAnswer;
+  stillUnresolved?: "yes" | "no";
+  disputeRejected?: "yes" | "no";
   summaryNote?: string;
 }
 
@@ -147,7 +184,7 @@ export interface ScoreLoopState {
   version: 1;
   profile: CreditProfile | null;
   targetUtilisationPercent: number;
-  actionStatuses: Record<string, { status: ActionStatus; completedAt?: string }>;
+  actionStatuses: Record<string, ActionStatusEntry>;
   dispute: DisputeRecord;
   recheck: ReportRecheckRecord;
   experimentVariant: ExperimentVariant;

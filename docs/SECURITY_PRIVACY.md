@@ -12,21 +12,20 @@ ScoreLoop handles sensitive personal finance concepts without collecting sensiti
 - ScoreLoop has no backend database, no server-side session storage, and no API endpoints receiving user credit profiles or balances.
 - User profile data is never sent to generative AI APIs or external scoring services.
 
-### 3. Prohibited Data Fields
-The application intentionally does **not** ask for or accept:
+### 3. Prohibited Data Fields & No Document Uploads
+The application intentionally does **not** ask for, upload, or store:
 - PAN (Permanent Account Number)
 - Aadhaar number
 - Bank or netbanking login credentials
 - Full credit card numbers
 - Loan account numbers
-- Official bureau PDF uploads
+- Official bureau PDFs or closure/statement documents
 
-Input labels remind users to use approximate figures and non-identifying notes, and generated dispute templates use bracketed placeholders (such as `[YOUR_LOAN_ACCOUNT_REF]`) for the user to fill in only when submitting through official lender or bureau portals.
+Input labels remind users to use approximate figures and non-identifying notes, and `lib/dispute-template.ts` uses bracketed placeholders (such as `[YOUR_ACCOUNT_OR_ENQUIRY_REFERENCE_FROM_REPORT]`) for the user to fill in only when submitting through official lender or bureau portals.
 
 ### 4. Analytics Data Minimisation
-- PostHog analytics is strictly optional and remains a silent no-op when `NEXT_PUBLIC_POSTHOG_KEY` is unconfigured.
-- When enabled, analytics events record only high-level workflow actions and enums (for example, `action_marked_complete`, `discrepancy_category`, `experiment_variant`).
-- Credit scores, rupee balances, card limits, loan amounts, and free-text notes are **never** included in analytics payloads.
+- PostHog analytics (`lib/analytics.ts`) is strictly optional and remains a silent no-op when `NEXT_PUBLIC_POSTHOG_KEY` is unconfigured.
+- When enabled, `sanitizeAnalyticsProperties` enforces an explicit allowlist of non-identifying workflow enums (`experiment_variant`, `discrepancy_category`, `action_kind`, `action_status`, `recheck_outcome`, `finding_count`, `is_demo`) and strips any scores, balances, limits, PAN/Aadhaar patterns, names, loan IDs, or dispute message contents.
 
 ### 5. Synthetic Demo Data
 - The pre-loaded "Rohan" profile is 100% synthetic and clearly badged as fictional demo data in the UI and documentation.

@@ -3,11 +3,15 @@ import {
   DEFAULT_TARGET_UTILISATION_PERCENT,
 } from "@/lib/credit/calculations";
 import type {
+  ActionStatus,
+  ActionStatusEntry,
   CreditProfile,
   DiscrepancyType,
+  DisputeRecord,
   DisputeStatus,
   ExperimentVariant,
   PaymentBehaviour,
+  RecheckAnswer,
   RecheckOutcome,
   ScoreLoopState,
 } from "@/lib/types";
@@ -25,9 +29,19 @@ const VALID_PAYMENT_BEHAVIOURS = new Set<PaymentBehaviour>([
 const VALID_DISCREPANCIES = new Set<DiscrepancyType>([
   "none",
   "paid_loan_showing_active",
+  "incorrect_outstanding_balance",
   "unknown_account",
   "incorrect_late_payment",
   "unknown_enquiry",
+]);
+
+const VALID_ACTION_STATUSES = new Set<ActionStatus>([
+  "not_started",
+  "in_progress",
+  "completed",
+  "verification_needed",
+  "resolved",
+  "unable_to_resolve",
 ]);
 
 const VALID_DISPUTE_STATUSES = new Set<DisputeStatus>([
@@ -36,14 +50,31 @@ const VALID_DISPUTE_STATUSES = new Set<DisputeStatus>([
   "submitted",
   "under_review",
   "resolved",
+  "unable_to_resolve",
 ]);
 
 const VALID_RECHECK_OUTCOMES = new Set<RecheckOutcome>([
   "pending",
   "corrected",
+  "partially_updated",
   "unchanged",
   "rejected",
 ]);
+
+export function createDefaultDisputeRecord(): DisputeRecord {
+  return {
+    status: "not_started",
+    discrepancyType: "none",
+    fieldToCheck: "",
+    lenderOrBureauName: "",
+    accountType: "",
+    reportedDiscrepancyText: "",
+    correctInfoText: "",
+    eventDate: "",
+    supportingDocsText: "",
+    evidenceChecked: {},
+  };
+}
 
 export function createInitialState(): ScoreLoopState {
   return {
@@ -51,12 +82,10 @@ export function createInitialState(): ScoreLoopState {
     profile: null,
     targetUtilisationPercent: DEFAULT_TARGET_UTILISATION_PERCENT,
     actionStatuses: {},
-    dispute: {
-      status: "not_started",
-      fieldToCheck: "",
-    },
+    dispute: createDefaultDisputeRecord(),
     recheck: {
       rechecked: false,
+      recheckCount: 0,
       outcome: "pending",
     },
     experimentVariant: "B_top_priority_first",
@@ -93,7 +122,11 @@ function parseProfile(raw: unknown): CreditProfile | null {
   let creditScore: number | undefined;
   if (raw.creditScore !== undefined && raw.creditScore !== null) {
     const parsedScore = Number(raw.creditScore);
-    if (!Number.isInteger(parsedScore) || parsedScore < 300 || parsedScore > 900) {
+    if (
+      !Number.isInteger(parsedScore) ||
+      parsedScore < 300 ||
+      parsedScore > 900
+    ) {
       return null;
     }
     creditScore = parsedScore;
@@ -101,7 +134,9 @@ function parseProfile(raw: unknown): CreditProfile | null {
 
   let reportedAccount: CreditProfile["reportedAccount"];
   if (isPlainObject(raw.reportedAccount)) {
-    const reportedOutstanding = Number(raw.reportedAccount.reportedOutstandingInr);
+    const reportedOutstanding = Number(
+      raw.reportedAccount.reportedOutstandingInr,
+    );
     if (
       typeof raw.reportedAccount.accountType === "string" &&
       typeof raw.reportedAccount.userStatedSituation === "string" &&
@@ -144,6 +179,40 @@ function parseProfile(raw: unknown): CreditProfile | null {
   };
 }
 
+function parseActionStatuses(raw: unknown): Record<string, ActionStatusEntry> {
+  if (!isPlainObject(raw)) return {};
+  const result: Record<string, ActionStatusEntry> = {};
+
+  for (const [key, entry] of Object.entries(raw)) {
+    if (!isPlainObject(entry)) continue;
+    const rawStatus = entry.status;
+    let mappedStatus: ActionStatus = "not_started";
+    if (rawStatus === "pending") {
+      mappedStatus = "not_started";
+    } else if (VALID_ACTION_STATUSES.has(rawStatus as ActionStatus)) {
+      mappedStatus = rawStatus as ActionStatus;
+    }
+
+    const updatedAt =
+      typeof entry.updatedAt === "string"
+        ? entry.updatedAt
+        : typeof entry.completedAt === "string"
+          ? entry.completedAt
+          : undefined;
+
+    result[key] = { status: mappedStatus, updatedAt };
+  }
+
+  return result;
+}
+
+function parseRecheckAnswer(value: unknown): RecheckAnswer | undefined {
+  if (value === "yes" || value === "no" || value === "not_applicable") {
+    return value;
+  }
+  return undefined;
+}
+
 export interface StorageLoadResult {
   state: ScoreLoopState;
   error: string | null;
@@ -182,7 +251,8 @@ export function loadWorkspaceState(
   } catch {
     return {
       state: initial,
-      error: "Browser storage is unavailable. Changes will stay active for this session only.",
+      error:
+        "Browser storage is unavailable. Changes will stay active for this session only.",
     };
   }
 
@@ -216,6 +286,18 @@ export function loadWorkspaceState(
     const disputeRaw = isPlainObject(parsed.dispute) ? parsed.dispute : {};
     const recheckRaw = isPlainObject(parsed.recheck) ? parsed.recheck : {};
 
+    const evidenceChecked: Record<string, boolean> = {};
+    if (isPlainObject(disputeRaw.evidenceChecked)) {
+      for (const [k, v] of Object.entries(disputeRaw.evidenceChecked)) {
+        if (typeof v === "boolean") {
+          evidenceChecked[k] = v;
+        }
+      }
+    }
+
+    const recheckCountRaw = Number(recheckRaw.recheckCount);
+    const recheckedBool = recheckRaw.rechecked === true;
+
     return {
       state: {
         version: 1,
@@ -223,17 +305,49 @@ export function loadWorkspaceState(
         targetUtilisationPercent: clampTargetUtilisationPercent(
           Number(parsed.targetUtilisationPercent),
         ),
-        actionStatuses: isPlainObject(parsed.actionStatuses)
-          ? (parsed.actionStatuses as ScoreLoopState["actionStatuses"])
-          : {},
+        actionStatuses: parseActionStatuses(parsed.actionStatuses),
         dispute: {
           status: VALID_DISPUTE_STATUSES.has(disputeRaw.status as DisputeStatus)
             ? (disputeRaw.status as DisputeStatus)
             : "not_started",
+          discrepancyType: VALID_DISCREPANCIES.has(
+            disputeRaw.discrepancyType as DiscrepancyType,
+          )
+            ? (disputeRaw.discrepancyType as DiscrepancyType)
+            : "none",
           fieldToCheck:
             typeof disputeRaw.fieldToCheck === "string"
               ? disputeRaw.fieldToCheck
               : "",
+          lenderOrBureauName:
+            typeof disputeRaw.lenderOrBureauName === "string"
+              ? disputeRaw.lenderOrBureauName
+              : "",
+          accountType:
+            typeof disputeRaw.accountType === "string"
+              ? disputeRaw.accountType
+              : "",
+          reportedDiscrepancyText:
+            typeof disputeRaw.reportedDiscrepancyText === "string"
+              ? disputeRaw.reportedDiscrepancyText
+              : "",
+          correctInfoText:
+            typeof disputeRaw.correctInfoText === "string"
+              ? disputeRaw.correctInfoText
+              : "",
+          eventDate:
+            typeof disputeRaw.eventDate === "string"
+              ? disputeRaw.eventDate
+              : "",
+          supportingDocsText:
+            typeof disputeRaw.supportingDocsText === "string"
+              ? disputeRaw.supportingDocsText
+              : "",
+          customMessage:
+            typeof disputeRaw.customMessage === "string"
+              ? disputeRaw.customMessage
+              : undefined,
+          evidenceChecked,
           submissionDate:
             typeof disputeRaw.submissionDate === "string"
               ? disputeRaw.submissionDate
@@ -246,18 +360,45 @@ export function loadWorkspaceState(
             typeof disputeRaw.followUpDate === "string"
               ? disputeRaw.followUpDate
               : undefined,
+          lastReportReviewDate:
+            typeof disputeRaw.lastReportReviewDate === "string"
+              ? disputeRaw.lastReportReviewDate
+              : undefined,
           notes:
             typeof disputeRaw.notes === "string" ? disputeRaw.notes : undefined,
         },
         recheck: {
-          rechecked: recheckRaw.rechecked === true,
+          rechecked: recheckedBool,
+          recheckCount:
+            Number.isInteger(recheckCountRaw) && recheckCountRaw >= 0
+              ? recheckCountRaw
+              : recheckedBool
+                ? 1
+                : 0,
           recheckedDate:
             typeof recheckRaw.recheckedDate === "string"
               ? recheckRaw.recheckedDate
               : undefined,
-          outcome: VALID_RECHECK_OUTCOMES.has(recheckRaw.outcome as RecheckOutcome)
+          outcome: VALID_RECHECK_OUTCOMES.has(
+            recheckRaw.outcome as RecheckOutcome,
+          )
             ? (recheckRaw.outcome as RecheckOutcome)
             : "pending",
+          accountChanged: parseRecheckAnswer(recheckRaw.accountChanged),
+          markedClosed: parseRecheckAnswer(recheckRaw.markedClosed),
+          outstandingCorrected: parseRecheckAnswer(
+            recheckRaw.outstandingCorrected,
+          ),
+          stillUnresolved:
+            recheckRaw.stillUnresolved === "yes" ||
+            recheckRaw.stillUnresolved === "no"
+              ? recheckRaw.stillUnresolved
+              : undefined,
+          disputeRejected:
+            recheckRaw.disputeRejected === "yes" ||
+            recheckRaw.disputeRejected === "no"
+              ? recheckRaw.disputeRejected
+              : undefined,
           summaryNote:
             typeof recheckRaw.summaryNote === "string"
               ? recheckRaw.summaryNote
@@ -277,7 +418,6 @@ export function loadWorkspaceState(
 
 /**
  * Safely persist ScoreLoopState to localStorage.
- * Returns an optional warning message if storage write fails.
  */
 export function saveWorkspaceState(
   state: ScoreLoopState,
