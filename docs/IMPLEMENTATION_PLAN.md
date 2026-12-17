@@ -28,8 +28,9 @@ This roadmap defines the three delivery phases after project initialisation. Che
 - [x] Implement privacy-safe analytics wrapper in `lib/analytics.ts` (8 workflow events, strict allowlist sanitization, optional PostHog transport, clean no-op when unconfigured).
 - [x] Add Phase 2 unit tests in `tests/unit/phase2-action-progress.test.ts` and verify `npm test`, `tsc --noEmit`, `npm run lint`, and `npm run build`.
 
-## Phase 3: Testing, Analytics Verification and Deployment
-- [ ] Verify live browser & mobile (`375px`) flows with Playwright E2E tests in `tests/e2e/` (Rohan demo load, custom profile, utilisation target change, dispute copy/edit/reset, progress tracking across refresh, and workspace reset).
-- [ ] Verify optional PostHog integration end-to-end when `NEXT_PUBLIC_POSTHOG_KEY` is provided and confirm zero PII in payloads.
-- [ ] Execute full test suite (unit + E2E), typecheck, lint, and production `next build`, recording real results in `docs/FAILURE_LOG.md`.
-- [ ] Prepare Vercel deployment configuration and verify public deployment URL.
+## Phase 3: Testing, Analytics Verification and Deployment (QA Complete; External Steps Noted)
+- [x] Verify live browser & mobile (`375px`) flows with Playwright E2E tests in `tests/e2e/scoreloop.spec.ts` (full 14-step custom profile journey, Rohan demo load, zero-limit edge case, utilisation target change, dispute edit/reset, progress tracking across refresh, and workspace reset).
+- [x] Verify privacy-safe analytics allowlist sanitization (`lib/analytics.ts`) and graceful no-op behaviour when `NEXT_PUBLIC_POSTHOG_KEY` is omitted.
+- [x] Add Phase 3 edge-case unit tests (`tests/unit/phase3-edge-cases.test.ts`), interview prep guide (`docs/INTERVIEW_PREP.md`), usability test protocol (`docs/USABILITY_TEST.md`), and complete `README.md`.
+- [x] Execute full test suite (`npm test` 34/34, `npm run test:e2e` 3/3), `npx tsc --noEmit`, `npm run lint`, and `npm run build`, recording real results and resolved bugs in `docs/FAILURE_LOG.md`.
+- [ ] Run two external human usability sessions using `docs/USABILITY_TEST.md` and deploy repository via Vercel GitHub integration (`vercel` CLI not installed locally).

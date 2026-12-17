@@ -194,7 +194,15 @@ export function DisputeTracker({
           Credit-report disputes operate under an overall{" "}
           <strong>30-calendar-day</strong> resolution framework. ScoreLoop does
           not promise that a dispute will be accepted, cannot predict score
-          changes, and does not calculate compensation eligibility.
+          changes, and does not calculate compensation eligibility.{" "}
+          <a
+            href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13189"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#0075DE] underline underline-offset-2 hover:text-[#005BAB]"
+          >
+            Read official RBI 2025 notification
+          </a>
         </p>
       </div>
     </section>
