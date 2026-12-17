@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 interface LandingHeroProps {
   hasSavedProfile: boolean;
   onStartPlan: () => void;
@@ -16,8 +18,20 @@ export function LandingHero({
   return (
     <div className="space-y-12">
       <section className="max-w-3xl space-y-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-[#ECFCCB] px-3 py-1 text-xs font-medium text-[#1A2E05]">
-          Credit-improvement action workspace for India
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="h-12 w-40 overflow-hidden rounded-xl border border-black/10">
+            <Image
+              src="/images/scoreloop-wordmark.jpeg"
+              alt="ScoreLoop"
+              width={320}
+              height={320}
+              priority
+              className="h-full w-full object-cover object-center"
+            />
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-[#ECFCCB] px-3 py-1 text-xs font-medium text-[#1A2E05]">
+            Credit-improvement action workspace for India
+          </div>
         </div>
 
         <h1 className="text-4xl font-semibold tracking-tight text-black sm:text-5xl sm:leading-[1.08]">

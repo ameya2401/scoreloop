@@ -12,6 +12,11 @@ export const metadata: Metadata = {
   title: "ScoreLoop | Fix What Is Holding Your Credit Back",
   description:
     "Identify what is holding your credit profile back, separate habits from report errors, and act on clear priorities.",
+  icons: {
+    icon: "/images/scoreloop-symbol.jpeg",
+    shortcut: "/images/scoreloop-symbol.jpeg",
+    apple: "/images/scoreloop-symbol.jpeg",
+  },
 };
 
 export default function RootLayout({

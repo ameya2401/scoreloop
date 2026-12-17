@@ -7,7 +7,7 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: "http://127.0.0.1:3100",
     trace: "off",
     channel: "chrome",
   },
@@ -18,8 +18,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run start -- -p 3000 -H 127.0.0.1",
-    url: "http://127.0.0.1:3000",
+    command: "npm run start -- -p 3100 -H 127.0.0.1",
+    url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
     timeout: 60_000,
   },

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import type { WorkspaceView } from "@/hooks/use-scoreloop";
 
@@ -50,32 +51,13 @@ export function WorkspaceShell({
               onClick={onGoHome}
               className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
             >
-              <span
-                aria-hidden="true"
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-black/15 bg-[#ECFCCB]"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M11.5 4.5A4.95 4.95 0 1 0 12.95 8"
-                    stroke="#1A2E05"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M10.5 2.5L12.2 4.7L9.8 5.4"
-                    stroke="#1A2E05"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
+              <Image
+                src="/images/scoreloop-symbol.jpeg"
+                alt=""
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-md border border-black/15 object-cover"
+              />
               <span className="text-base font-semibold tracking-tight text-black">
                 ScoreLoop
               </span>
@@ -186,14 +168,86 @@ export function WorkspaceShell({
       </main>
 
       <footer className="border-t border-black/10 bg-[#F6F5F4]">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-xs leading-relaxed text-[#615D59] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>
-            ScoreLoop is a client-side prototype. It does not connect to CIBIL or
-            any credit bureau, does not verify real accounts, and never predicts
-            score changes.
-          </p>
-          <p className="shrink-0">
-            Stored locally in unencrypted browser storage.
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Image
+                  src="/images/scoreloop-symbol.jpeg"
+                  alt=""
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-md border border-black/15 object-cover"
+                />
+                <p className="text-sm font-semibold text-black">ScoreLoop</p>
+              </div>
+              <p className="text-xs leading-relaxed text-[#615D59]">
+                Don&apos;t just check your score. Fix what is holding it back.
+              </p>
+              <p className="text-xs leading-relaxed text-[#615D59]">
+                Client-side prototype only. Does not connect to CIBIL or any
+                credit bureau, verify real accounts, or predict score changes.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-black">
+                Privacy &amp; Storage
+              </p>
+              <ul className="space-y-1.5 text-xs leading-relaxed text-[#615D59]">
+                <li>
+                  Saved locally in unencrypted browser storage (
+                  <code className="text-[11px] text-black">localStorage</code>).
+                </li>
+                <li>
+                  No PAN, Aadhaar, bank logins, card numbers, or external AI APIs.
+                </li>
+                <li>Clear everything anytime using Reset data.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-black">
+                Official References
+              </p>
+              <ul className="space-y-1.5 text-xs">
+                <li>
+                  <a
+                    href="https://www.cibil.com/blog/a-guide-to-cibil-dispute-resolution-process"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#615D59] underline underline-offset-2 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
+                  >
+                    CIBIL dispute resolution guide
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.cibil.com/faq/credit-score-and-loan-basics"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#615D59] underline underline-offset-2 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
+                  >
+                    CIBIL credit score basics
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13189"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#615D59] underline underline-offset-2 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
+                  >
+                    RBI CIC Amendment Directions, 2025
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <p className="mt-6 border-t border-black/10 pt-4 text-[11px] text-[#71717A]">
+            Made by Ameya for the Product Engineer Intern assignment at Sure
+            Financial, Mumbai.
           </p>
         </div>
       </footer>
