@@ -100,13 +100,17 @@ export function DiscrepancyAssistant({
 
       {/* 1. Category selector */}
       <div className="space-y-2">
-        <label
-          htmlFor="discrepancy-category-select"
+        <p
+          id="discrepancy-category-label"
           className="block text-xs font-semibold uppercase tracking-wide text-[#615D59]"
         >
           Discrepancy category
-        </label>
-        <div className="flex flex-wrap gap-2" id="discrepancy-category-select">
+        </p>
+        <div
+          role="group"
+          aria-labelledby="discrepancy-category-label"
+          className="flex flex-wrap gap-2"
+        >
           {DISCREPANCY_CATEGORIES.map((category) => {
             const info = DISCREPANCY_GUIDANCE[category];
             const active = selectedCategory === category;
@@ -361,10 +365,30 @@ export function DiscrepancyAssistant({
           </p>
         )}
 
-        <p className="rounded-lg border border-black/10 bg-[#F6F5F4] p-3 text-xs leading-relaxed text-[#615D59]">
-          <strong className="font-semibold text-black">Official channel:</strong>{" "}
-          {guidance.officialChannelNote}
-        </p>
+        <div className="rounded-lg border border-black/10 bg-[#F6F5F4] p-3 text-xs leading-relaxed text-[#615D59] space-y-1.5">
+          <p>
+            <strong className="font-semibold text-black">Official channel:</strong>{" "}
+            {guidance.officialChannelNote}
+          </p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <a
+              href="https://www.cibil.com/blog/a-guide-to-cibil-dispute-resolution-process"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#0075DE] underline underline-offset-2 hover:text-[#005BAB]"
+            >
+              Official CIBIL dispute resolution guide
+            </a>
+            <a
+              href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13189"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#0075DE] underline underline-offset-2 hover:text-[#005BAB]"
+            >
+              RBI CIC Amendment Directions, 2025
+            </a>
+          </p>
+        </div>
       </div>
 
       {/* 5. Record submission date & create follow-up entry */}

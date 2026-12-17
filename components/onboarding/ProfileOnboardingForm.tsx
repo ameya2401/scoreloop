@@ -211,6 +211,10 @@ export function ProfileOnboardingForm({
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (step < 3) {
+      handleNext();
+      return;
+    }
     const result = validateProfileInput(form);
     if (!result.valid || !result.profile) {
       setErrors(result.errors);
@@ -718,6 +722,7 @@ export function ProfileOnboardingForm({
 
           {step < 3 ? (
             <button
+              key="onboarding-continue"
               type="button"
               onClick={handleNext}
               className="min-h-[44px] rounded-lg bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
@@ -726,6 +731,7 @@ export function ProfileOnboardingForm({
             </button>
           ) : (
             <button
+              key="onboarding-submit"
               type="submit"
               className="min-h-[44px] rounded-lg bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
             >
