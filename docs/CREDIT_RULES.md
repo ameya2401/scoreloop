@@ -92,26 +92,21 @@ Note: Displayed strictly as CIC reporting reference dates under the July 1, 2026
 - **Why it matters:** Missed or delayed payments directly hurt payment history, while paying only the minimum due keeps balances high and compounds interest.
 - **Recommended action:** Clear any past-due amount first if affordable, set up payment reminders 3 days ahead of due dates, and pay more than the minimum due where possible.
 
-### Rule R6: Unknown or High Recent Credit Enquiries (`concerning_enquiries`)
-- **Trigger:** `discrepancyType === 'unknown_enquiry'` OR `recentEnquiries >= 4`
-- **Category:** `discrepancyType === 'unknown_enquiry'` ? `report_accuracy` : `behavioural`
-- **Severity:**
-  - `high` if `discrepancyType === 'unknown_enquiry'`
-  - `medium` if `recentEnquiries >= 4` (and not `unknown_enquiry`)
-- **Why it matters:** Multiple hard enquiries in a short window suggest urgent credit demand, and unrecognised enquiries should be verified with the institution listed.
-- **Recommended action:** Pause non-essential credit applications for 3 to 6 months, or verify and dispute any enquiry you did not authorise.
+### Rule R6: Unknown or High Recent Credit Enquiries (`unknown_enquiry` and `concerning_enquiries`)
+- **Trigger A (`unknown_enquiry`):** `discrepancyType === 'unknown_enquiry'` (`report_accuracy`, `high` severity). Suggests checking the querying institution name and raising an enquiry verification request without automatically classifying it as fraud or promising removal.
+- **Trigger B (`concerning_enquiries`):** `recentEnquiries >= 4` (`behavioural`, `medium` severity). Explains that multiple applications in a short window can signal credit demand without inventing a point deduction.
 
 ---
 
 ## 3. Priority Ranking Rules (`lib/credit/priorities.ts`)
 
-Actions are sorted deterministically using `(priorityTier, severityWeight, categoryOrder)`:
+Actions are sorted deterministically using `(priorityTier, severityWeight, accuracySubOrder)`:
 
-1. **Recent missed payment clearance** (`payment_management_risk` with `recent_missed_payment`) -> Priority 1 (urgent behavioural stop-bleed).
-2. **Severe report inaccuracies** (`unknown_account`, `paid_loan_showing_active`, `incorrect_late_payment`, `unknown_enquiry`) -> Priority 2 (30-day external resolution clock makes starting early critical).
-3. **Very high credit utilisation (>= 75%)** -> Priority 3 (high-leverage behavioural action).
-4. **Moderate credit utilisation (> 30% and < 75%) & occasional delays / minimum-due habits** -> Priority 4.
-5. **High enquiry volume (>= 4 authorised enquiries)** -> Priority 5 (preventive cooling-off).
+1. **Tier 1: Potential inaccurate account reporting requiring investigation** (`unknown_account`, `paid_loan_showing_active`, `incorrect_late_payment`, `unknown_enquiry`) — placed first because lender/bureau verification takes external review time (up to the 30-calendar-day framework).
+2. **Tier 2: Active payment problems** (`payment_management_risk` with `recent_missed_payment`) — urgent regularisation to stop additional delinquency days.
+3. **Tier 3: High credit utilisation** (`high_utilisation` — high severity `>= 75%` ranked ahead of medium severity `> 30%` and `< 75%`).
+4. **Tier 4: Payment-management risks** (`payment_management_risk` with `occasional_delay` or `minimum_due_only`).
+5. **Tier 5: Review of recent enquiries** (`concerning_enquiries` when `recentEnquiries >= 4`).
 
 ### Expected Output for Rohan's Demo Profile
 Inputs: Score `682`, Card Limit `₹50,000`, Card Balance `₹42,500` (85%), Payment Behaviour `always_on_time`, Enquiries `1`, Discrepancy `paid_loan_showing_active` (Personal Loan, ₹8,000 reported outstanding, actually repaid).
