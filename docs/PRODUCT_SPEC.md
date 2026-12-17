@@ -24,11 +24,11 @@ Collect only the minimum approximate information needed to run the deterministic
 | :--- | :--- | :--- | :--- | :--- |
 | Current Credit Score | Number | Optional | Integer between `300` and `900` if provided | Used for context only; never used to predict score changes. |
 | Total Credit Card Limit (INR) | Number | Conditional / Required for utilisation | Finite number `>= 0`; if `0`, utilisation is skipped or flagged as no revolving limit | Approximate combined limit across active credit cards. |
-| Outstanding Card Balance (INR) | Number | Conditional / Required if limit > 0 | Finite number `>= 0`; warn (not block) if balance exceeds limit (>100% utilisation) | Total billed + unbilled balance currently showing on cards. |
+| Outstanding Card Balance (INR) | Number | Conditional / Required if limit > 0 | Finite number `>= 0`; if balance exceeds limit (`>100%`), require a short explicit explanation before continuing | Total billed + unbilled balance currently showing on cards. |
 | Payment Behaviour | Select | Required | Enum: `always_on_time`, `occasional_delay`, `recent_missed_payment`, `minimum_due_only`, `unsure_or_misreported` | Reflects recent EMI and card bill repayment pattern. |
 | Recent Credit Enquiries (last 6 months) | Number | Required | Integer `>= 0` and `<= 50` | Approximate number of new loan/card applications made recently. |
 | Potential Report Discrepancy | Select / Structured Sub-fields | Required | Enum: `none`, `paid_loan_showing_active`, `unknown_account`, `incorrect_late_payment`, `unknown_enquiry` | Indicates whether something on the report looks inaccurate. |
-| Discrepancy Details (conditional) | Text / Number | Required if discrepancy != `none` | Account type (e.g., Personal Loan), reported outstanding amount (`>= 0`), and short non-PII note | Never ask for account numbers, PAN, Aadhaar, or card numbers. |
+| Discrepancy Details (conditional) | Text / Number | Optional when discrepancy != `none` | Account type (e.g., Personal Loan), reported outstanding amount (`>= 0`), and short non-PII note | Never ask for account numbers, PAN, Aadhaar, or card numbers. |
 
 ### Privacy Guardrails on Input
 - Explicitly state next to inputs: do not enter PAN, Aadhaar, bank credentials, full card numbers, or loan account numbers.
@@ -46,15 +46,15 @@ Collect only the minimum approximate information needed to run the deterministic
 ### Purpose
 Evaluate the profile through deterministic TypeScript rules and display ranked findings.
 
-### Output Per Finding
-Each finding card displays:
-- **Issue Type** (behavioural vs. report-accuracy category badge)
-- **Severity** (`high`, `medium`, `low`)
+### Output Per Finding / Recommendation
+Each finding and recommendation card displays:
+- **Title & Priority Rank** (`#1..N` with priority tier label)
+- **Issue Type** (`Report accuracy` vs. `Financial behaviour`) and **Severity** (`High`, `Medium`, `Low`)
 - **Why It Matters** (plain-language explanation grounded in official CIBIL/RBI factors)
-- **Evidence From Your Input** (exact numbers or selections entered by the user)
+- **Based on Your Input** (exact numbers or selections entered by the user)
 - **Recommended Next Action** (single clear step)
-- **Supporting Information** (relevant reporting cycle or verification context)
-- **Follow-Up Suggestion** (when to recheck or confirm)
+- **Step-by-Step Instructions** (concrete actionable checklist)
+- **Suggested Follow-Up** (when to recheck or confirm)
 
 ### Experiment Support (Priority Display Mode)
 Supports toggling or configuring display mode per `EXPERIMENT_PLAN.md`:

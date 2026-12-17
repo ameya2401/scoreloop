@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+:root {
+  --surface-canvas: #ffffff;
+  --surface-subtle: #f6f5f4;
+  --surface-card: #f9f9f8;
+  --ink-primary: #000000;
+  --ink-secondary: #615d59;
+  --ink-muted: #71717a;
+  --border-hairline: rgba(0, 0, 0, 0.1);
+  --accent-focus: #0075de;
+  --accent-lime: #65a30d;
+  --accent-lime-tint: #ecfccb;
+  --accent-lime-ink: #1a2e05;
+}
+
+body {
+  font-family: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Helvetica, Arial, sans-serif;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
