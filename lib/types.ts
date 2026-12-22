@@ -11,12 +11,15 @@ export type DiscrepancyType =
   | "incorrect_outstanding_balance"
   | "unknown_account"
   | "incorrect_late_payment"
-  | "unknown_enquiry";
+  | "unknown_enquiry"
+  | "settled_or_written_off";
 
 export type ReportedStatus =
   | "active"
   | "overdue"
   | "closed_with_balance"
+  | "settled"
+  | "written_off"
   | "unknown";
 
 export interface ReportedAccountNote {
@@ -36,6 +39,7 @@ export interface CreditProfile {
   overLimitExplanation?: string;
   paymentBehaviour: PaymentBehaviour;
   recentEnquiriesCount: number;
+  consideringClosingOldestCard?: boolean;
   discrepancyType: DiscrepancyType;
   reportedAccount?: ReportedAccountNote;
   updatedAt: string;
@@ -52,6 +56,8 @@ export type RuleId =
   | "unknown_account"
   | "incorrect_late_payment"
   | "unknown_enquiry"
+  | "settled_or_written_off"
+  | "oldest_card_closure_risk"
   | "concerning_enquiries";
 
 export interface UtilisationSummary {
@@ -83,7 +89,8 @@ export type PriorityLabel =
   | "Priority 2: Urgent Payment Action"
   | "Priority 3: Reduce High Utilisation"
   | "Priority 4: Payment Habits"
-  | "Priority 5: Credit Enquiry Review";
+  | "Priority 5: Credit Enquiry Review"
+  | "Priority 5: Long-Term Credit Hygiene";
 
 export interface Recommendation {
   id: string;
@@ -184,6 +191,8 @@ export interface ScoreLoopState {
   version: 1;
   profile: CreditProfile | null;
   targetUtilisationPercent: number;
+  statementDayOfMonth?: number;
+  monthlyPaydownBudgetInr?: number;
   actionStatuses: Record<string, ActionStatusEntry>;
   dispute: DisputeRecord;
   recheck: ReportRecheckRecord;

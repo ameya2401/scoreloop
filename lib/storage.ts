@@ -33,6 +33,7 @@ const VALID_DISCREPANCIES = new Set<DiscrepancyType>([
   "unknown_account",
   "incorrect_late_payment",
   "unknown_enquiry",
+  "settled_or_written_off",
 ]);
 
 const VALID_ACTION_STATUSES = new Set<ActionStatus>([
@@ -148,7 +149,9 @@ function parseProfile(raw: unknown): CreditProfile | null {
         reportedStatus:
           raw.reportedAccount.reportedStatus === "active" ||
           raw.reportedAccount.reportedStatus === "overdue" ||
-          raw.reportedAccount.reportedStatus === "closed_with_balance"
+          raw.reportedAccount.reportedStatus === "closed_with_balance" ||
+          raw.reportedAccount.reportedStatus === "settled" ||
+          raw.reportedAccount.reportedStatus === "written_off"
             ? raw.reportedAccount.reportedStatus
             : "unknown",
         reportedOutstandingInr: reportedOutstanding,
@@ -170,6 +173,8 @@ function parseProfile(raw: unknown): CreditProfile | null {
         : undefined,
     paymentBehaviour: raw.paymentBehaviour as PaymentBehaviour,
     recentEnquiriesCount: Math.round(enquiries),
+    consideringClosingOldestCard:
+      raw.consideringClosingOldestCard === true ? true : undefined,
     discrepancyType: raw.discrepancyType as DiscrepancyType,
     reportedAccount,
     updatedAt:
@@ -298,6 +303,20 @@ export function loadWorkspaceState(
     const recheckCountRaw = Number(recheckRaw.recheckCount);
     const recheckedBool = recheckRaw.rechecked === true;
 
+    const rawStatementDay = Number(parsed.statementDayOfMonth);
+    const statementDayOfMonth =
+      Number.isInteger(rawStatementDay) &&
+      rawStatementDay >= 1 &&
+      rawStatementDay <= 31
+        ? rawStatementDay
+        : undefined;
+
+    const rawMonthlyBudget = Number(parsed.monthlyPaydownBudgetInr);
+    const monthlyPaydownBudgetInr =
+      Number.isFinite(rawMonthlyBudget) && rawMonthlyBudget > 0
+        ? Math.round(rawMonthlyBudget)
+        : undefined;
+
     return {
       state: {
         version: 1,
@@ -305,6 +324,8 @@ export function loadWorkspaceState(
         targetUtilisationPercent: clampTargetUtilisationPercent(
           Number(parsed.targetUtilisationPercent),
         ),
+        statementDayOfMonth,
+        monthlyPaydownBudgetInr,
         actionStatuses: parseActionStatuses(parsed.actionStatuses),
         dispute: {
           status: VALID_DISPUTE_STATUSES.has(disputeRaw.status as DisputeStatus)

@@ -199,3 +199,101 @@ export function getNextRbiReportingReferenceDates(
 
   return results;
 }
+
+export interface StatementTimingSummary {
+  statementDayOfMonth: number;
+  nextStatementDate: string;
+  payBeforeDate: string;
+}
+
+/**
+ * Compute the next credit card statement generation date and recommended
+ * pre-statement paydown cutoff date (default 2 days before statement date).
+ * Clamps statement days (e.g., 31) safely to the actual length of the month.
+ */
+export function getNextStatementReminderDate(
+  statementDayOfMonth: number,
+  fromIsoDate: string = new Date().toISOString().slice(0, 10),
+  bufferDays: number = 2,
+): StatementTimingSummary | null {
+  if (
+    !Number.isInteger(statementDayOfMonth) ||
+    statementDayOfMonth < 1 ||
+    statementDayOfMonth > 31
+  ) {
+    return null;
+  }
+
+  const start = parseIsoDateUtc(fromIsoDate) ?? new Date();
+  const safeBuffer = Number.isInteger(bufferDays) && bufferDays >= 0 ? bufferDays : 2;
+
+  let year = start.getUTCFullYear();
+  let month = start.getUTCMonth();
+
+  for (let offset = 0; offset < 3; offset++) {
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const clampedDay = Math.min(statementDayOfMonth, daysInMonth);
+    const statementDateObj = new Date(Date.UTC(year, month, clampedDay));
+    const nextStatementDate = statementDateObj.toISOString().slice(0, 10);
+    const payBeforeDate =
+      addCalendarDaysIso(nextStatementDate, -safeBuffer) ?? nextStatementDate;
+    const payBeforeObj = parseIsoDateUtc(payBeforeDate);
+
+    if (payBeforeObj && payBeforeObj.getTime() >= start.getTime()) {
+      return {
+        statementDayOfMonth,
+        nextStatementDate,
+        payBeforeDate,
+      };
+    }
+
+    month += 1;
+    if (month > 11) {
+      month = 0;
+      year += 1;
+    }
+  }
+
+  return null;
+}
+
+export interface MonthlyPaydownPlan {
+  cyclesNeeded: number;
+  monthlyPaymentInr: number;
+  finalCyclePaymentInr: number;
+}
+
+/**
+ * Split a total rupee paydown target across monthly billing cycles based on
+ * the user's affordable monthly surplus. Returns null if paydown <= 0 or budget <= 0.
+ */
+export function calculateMonthlyPaydownPlan(
+  paydownNeededInr: number,
+  monthlyBudgetInr: number,
+): MonthlyPaydownPlan | null {
+  if (
+    !Number.isFinite(paydownNeededInr) ||
+    !Number.isFinite(monthlyBudgetInr) ||
+    paydownNeededInr <= 0 ||
+    monthlyBudgetInr <= 0
+  ) {
+    return null;
+  }
+
+  const safePaydown = Math.round(paydownNeededInr);
+  const safeBudget = Math.round(monthlyBudgetInr);
+  if (safePaydown <= 0 || safeBudget <= 0) {
+    return null;
+  }
+
+  const cyclesNeeded = Math.ceil(safePaydown / safeBudget);
+  const monthlyPaymentInr = Math.min(safePaydown, safeBudget);
+  const remainder = safePaydown % safeBudget;
+  const finalCyclePaymentInr = remainder === 0 ? monthlyPaymentInr : remainder;
+
+  return {
+    cyclesNeeded,
+    monthlyPaymentInr,
+    finalCyclePaymentInr,
+  };
+}

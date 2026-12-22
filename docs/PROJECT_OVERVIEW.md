@@ -77,7 +77,7 @@ All financial calculations and rules live in pure TypeScript under `lib/credit/`
   - `Utilisation % = roundToOneDecimal((outstanding / limit) * 100)` (`null` if `limit <= 0`).
   - `Target balance = round(limit * (targetPercent / 100))`; `Paydown needed = max(0, round(balance - targetBalance))`.
   - **30% rule:** Explicitly framed as a user-adjustable planning preference, never an official CIBIL cutoff or guaranteed score threshold.
-- **7 Deterministic Rules (`lib/credit/rules.ts`):**
+- **8 Deterministic Rules (`lib/credit/rules.ts`):**
   1. `paid_loan_showing_active` (`report_accuracy`, high)
   2. `incorrect_outstanding_balance` (`report_accuracy`, high)
   3. `unknown_account` (`report_accuracy`, high; never auto-classified as fraud or guaranteed removal)
@@ -144,4 +144,5 @@ All financial calculations and rules live in pure TypeScript under `lib/credit/`
   - Product Spec & Data Model: [`docs/PRODUCT_SPEC.md`](./PRODUCT_SPEC.md), [`docs/DATA_MODEL.md`](./DATA_MODEL.md)
   - Architecture & Security: [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/SECURITY_PRIVACY.md`](./SECURITY_PRIVACY.md)
   - QA, Failures & Usability Protocol: [`docs/TEST_PLAN.md`](./TEST_PLAN.md), [`docs/FAILURE_LOG.md`](./FAILURE_LOG.md), [`docs/USABILITY_TEST.md`](./USABILITY_TEST.md)
-  - Presentation & Interview Prep: [`docs/DEMO_SCRIPT.md`](./DEMO_SCRIPT.md), [`docs/INTERVIEW_PREP.md`](./INTERVIEW_PREP.md)
+  - Product, Analytics & Experiment: [`docs/ANALYTICS_PLAN.md`](./ANALYTICS_PLAN.md), [`docs/EXPERIMENT_PLAN.md`](./EXPERIMENT_PLAN.md)
+  - Presentation & Interview Prep: [`docs/DEMO_SCRIPT.md`](./DEMO_SCRIPT.md), [`docs/INTERVIEW_PREP.md`](./INTERVIEW_PREP.md), [`docs/ONE_HOUR_INTERVIEW_MASTER_GUIDE.md`](./ONE_HOUR_INTERVIEW_MASTER_GUIDE.md)

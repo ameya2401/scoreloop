@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import {
+  CIR_SECTION_GUIDE,
   DISCREPANCY_GUIDANCE,
   generateDisputeMessage,
   getDiscrepancyGuidance,
+  OFFICIAL_DISPUTE_PORTALS,
 } from "@/lib/dispute-template";
 import type { DiscrepancyType, DisputeRecord } from "@/lib/types";
 
@@ -22,6 +24,7 @@ const DISCREPANCY_CATEGORIES: Array<Exclude<DiscrepancyType, "none">> = [
   "incorrect_late_payment",
   "unknown_account",
   "unknown_enquiry",
+  "settled_or_written_off",
 ];
 
 export function DiscrepancyAssistant({
@@ -388,6 +391,44 @@ export function DiscrepancyAssistant({
               RBI CIC Amendment Directions, 2025
             </a>
           </p>
+
+          <details className="pt-1">
+            <summary className="cursor-pointer font-semibold text-black hover:text-[#0075DE]">
+              Where to check these fields on your report &amp; official bureau portals
+            </summary>
+            <div className="mt-3 space-y-3 border-t border-black/10 pt-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {CIR_SECTION_GUIDE.map((item) => (
+                  <div
+                    key={item.section}
+                    className="rounded-lg border border-black/10 bg-white p-3 space-y-1"
+                  >
+                    <p className="text-xs font-semibold text-black">
+                      {item.section}
+                    </p>
+                    <p className="text-[11px] font-medium text-[#005BAB]">
+                      {item.whereToLook}
+                    </p>
+                    <p className="text-xs text-[#615D59]">{item.whatItMeans}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1">
+                {OFFICIAL_DISPUTE_PORTALS.map((portal) => (
+                  <a
+                    key={portal.name}
+                    href={portal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#0075DE] underline underline-offset-2 hover:text-[#005BAB]"
+                  >
+                    {portal.name} ({portal.role})
+                  </a>
+                ))}
+              </div>
+            </div>
+          </details>
         </div>
       </div>
 

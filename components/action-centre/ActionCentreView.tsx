@@ -14,9 +14,13 @@ interface ActionCentreViewProps {
   profile: CreditProfile;
   diagnosis: DiagnosisResult;
   targetUtilisationPercent: number;
+  statementDayOfMonth?: number;
+  monthlyPaydownBudgetInr?: number;
   actionStatuses: Record<string, ActionStatusEntry>;
   dispute: DisputeRecord;
   onChangeTargetUtilisation: (percent: number) => void;
+  onChangeStatementDayOfMonth: (day: number | undefined) => void;
+  onChangeMonthlyPaydownBudget: (amount: number | undefined) => void;
   onUpdateActionStatus: (recommendationId: string, status: ActionStatus) => void;
   onUpdateDispute: (patch: Partial<DisputeRecord>) => void;
   onToggleEvidence: (itemLabel: string) => void;
@@ -72,9 +76,13 @@ export function ActionCentreView({
   profile,
   diagnosis,
   targetUtilisationPercent,
+  statementDayOfMonth,
+  monthlyPaydownBudgetInr,
   actionStatuses,
   dispute,
   onChangeTargetUtilisation,
+  onChangeStatementDayOfMonth,
+  onChangeMonthlyPaydownBudget,
   onUpdateActionStatus,
   onUpdateDispute,
   onToggleEvidence,
@@ -244,7 +252,11 @@ export function ActionCentreView({
       <UtilisationPlanner
         utilisation={utilisation}
         targetUtilisationPercent={targetUtilisationPercent}
+        statementDayOfMonth={statementDayOfMonth}
+        monthlyPaydownBudgetInr={monthlyPaydownBudgetInr}
         onChangeTargetUtilisation={onChangeTargetUtilisation}
+        onChangeStatementDayOfMonth={onChangeStatementDayOfMonth}
+        onChangeMonthlyPaydownBudget={onChangeMonthlyPaydownBudget}
       />
 
       {/* 3. Credit Report Discrepancy Assistant & Dispute Generator */}
