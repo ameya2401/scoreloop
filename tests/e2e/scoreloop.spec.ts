@@ -179,4 +179,102 @@ test.describe("ScoreLoop end-to-end journeys", () => {
     );
     expect(hasOverflow).toBe(false);
   });
+
+  test("supports landing quick-check prefill, oldest-card & settled rules, statement pacing, CIR guide, and .ics exports", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.goto("/");
+
+    // Item 5: Quick 2-field check on LandingHero
+    await page.getByLabel("Quick check: card limit (₹)").fill("50000");
+    await page.getByLabel("Quick check: current balance (₹)").fill("42500");
+    await expect(page.getByText("Current utilisation: 85%")).toBeVisible();
+    await expect(page.getByText(/₹27,500/)).toBeVisible();
+
+    await page
+      .getByRole("button", { name: "Use these numbers in my plan" })
+      .click();
+
+    // Verify Step 1 pre-filled
+    await expect(page.getByLabel("Credit card total limit (₹)")).toHaveValue(
+      "50000",
+    );
+    await expect(
+      page.getByLabel("Current outstanding card amount (₹)"),
+    ).toHaveValue("42500");
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Step 2: Check oldest-card warning checkbox (Item 4)
+    await page
+      .getByLabel(/I am considering closing my oldest credit card/i)
+      .check();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Step 3: Select Settled / Written-off option (Item 4)
+    await page
+      .getByRole("radio", { name: /Account marked 'Settled' or 'Written-off'/i })
+      .check();
+    await page.getByRole("button", { name: "Run credit diagnosis" }).click();
+
+    await expect(
+      page.getByText("Review 'Settled' or 'Written-off' account status"),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Pause before closing your oldest credit card"),
+    ).toBeVisible();
+
+    // Action Centre: Item 2 (statement day & monthly split) + Item 1 (.ics) + Item 3 (CIR guide)
+    await page.getByRole("button", { name: "Open Action Centre" }).click();
+    await page
+      .getByLabel("Statement generation day of month (1–31)")
+      .fill("15");
+    await page
+      .getByLabel("Affordable monthly card paydown surplus (₹)")
+      .fill("10000");
+
+    await expect(page.getByText("Pre-statement paydown window:")).toBeVisible();
+    await expect(page.getByText("~3 billing cycles")).toBeVisible();
+
+    const paydownDownloadPromise = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Add paydown reminder (.ics)" })
+      .click();
+    const paydownDownload = await paydownDownloadPromise;
+    expect(paydownDownload.suggestedFilename()).toMatch(
+      /^scoreloop-statement-paydown-\d{4}-\d{2}-\d{2}\.ics$/,
+    );
+
+    // Item 3: CIR guide & portals
+    await page
+      .getByText(
+        "Where to check these fields on your report & official bureau portals",
+      )
+      .click();
+    await expect(
+      page.getByText("DPD (Days Past Due) Grid"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /RBI CMS Ombudsman/i }),
+    ).toHaveAttribute("href", "https://cms.rbi.org.in/");
+
+    // Record submission date & test Progress Tracker .ics export
+    await page
+      .getByLabel("Record dispute submission date")
+      .fill("2026-12-01");
+    await page.getByRole("button", { name: "Open follow-up tracker" }).click();
+
+    const day30DownloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Day-30 checkpoint (.ics)" }).click();
+    const day30Download = await day30DownloadPromise;
+    expect(day30Download.suggestedFilename()).toBe(
+      "scoreloop-day30-checkpoint-2026-12-31.ics",
+    );
+
+    expect(consoleErrors).toEqual([]);
+  });
 });

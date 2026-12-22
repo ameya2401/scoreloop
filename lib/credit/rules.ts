@@ -148,6 +148,35 @@ export function evaluateCreditRules(
     });
   }
 
+  // Rule 4B: Settled or Written-off status verification
+  if (profile.discrepancyType === "settled_or_written_off") {
+    const accountLabel =
+      profile.reportedAccount?.accountType?.trim() || "Loan or card account";
+    const reportedAmount = profile.reportedAccount?.reportedOutstandingInr ?? 0;
+    const amountText =
+      reportedAmount > 0
+        ? ` with ${formatInr(reportedAmount)} reported`
+        : "";
+    const situationNote = profile.reportedAccount?.userStatedSituation?.trim();
+
+    findings.push({
+      id: "finding-settled-or-written-off",
+      ruleId: "settled_or_written_off",
+      category: "report_accuracy",
+      severity: "high",
+      title: "Review 'Settled' or 'Written-off' account status",
+      whyItMatters:
+        "On Indian credit reports, 'Settled' or 'Written-off' means the account was not closed after full contractual repayment. Lenders treat that very differently from a clean 'Closed' status—and if you actually repaid the full dues later, the report may need updating.",
+      evidenceFromInput: `Reported discrepancy selected: Settled or written-off status on ${accountLabel}${amountText}.${situationNote ? ` Stated situation: ${situationNote}` : ""}`,
+      recommendedNextAction:
+        "Check whether all principal, interest, and charges were repaid in full or settled for a lower amount. If paid in full, gather your NOC/full-closure receipt and submit a status update request to the lender and bureau.",
+      supportingInformation:
+        "No Objection Certificate (NOC) or final closure letter, full repayment receipts, or written settlement-to-closure confirmation from the lender.",
+      followUpSuggestion:
+        "If the lender confirms a residual balance was waived under settlement, ask whether paying the waived remainder can convert the status to Closed in writing before raising a bureau update.",
+    });
+  }
+
   // Rule 5: Active payment problems or payment-management risks
   if (profile.paymentBehaviour === "recent_missed_payment") {
     findings.push({
@@ -240,6 +269,27 @@ export function evaluateCreditRules(
         "Dates of your recent credit applications and the Enquiries section of your latest credit report.",
       followUpSuggestion:
         "Avoid submitting multiple parallel loan applications across lenders when comparing offers.",
+    });
+  }
+
+  // Rule 8: Closing oldest credit card risk
+  if (profile.consideringClosingOldestCard) {
+    findings.push({
+      id: "finding-oldest-card-closure",
+      ruleId: "oldest_card_closure_risk",
+      category: "behavioural",
+      severity: "low",
+      title: "Pause before closing your oldest credit card",
+      whyItMatters:
+        "Closing an oldest active credit card reduces your total available revolving limit—which can push utilisation higher on your other cards—and gradually affects active credit history length.",
+      evidenceFromInput:
+        "You indicated you are considering closing your oldest credit card.",
+      recommendedNextAction:
+        "If the card has no heavy annual fee, consider keeping it open with occasional small usage paid in full, or ask the issuer to downgrade it to a lifetime-free variant instead of closing it.",
+      supportingInformation:
+        "Account opened date in your CIR Accounts section and any annual fee terms on the card.",
+      followUpSuggestion:
+        "Only close a card after checking how your remaining cards' total limit affects your utilisation ratio and clearing any remaining balance to ₹0.",
     });
   }
 

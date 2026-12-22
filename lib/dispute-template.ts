@@ -94,7 +94,90 @@ export const DISCREPANCY_GUIDANCE: Record<
     officialChannelNote:
       "Verify directly with the querying lender and submit an enquiry verification request through the credit bureau's official portal.",
   },
+  settled_or_written_off: {
+    discrepancyType: "settled_or_written_off",
+    label: "Settled / written-off status",
+    fieldToCheck:
+      "Accounts Section -> Account Status ('Settled' / 'Written-off' vs 'Closed') & Current Balance",
+    whatToCheck:
+      "Check whether a fully repaid account is still marked Settled or Written-off instead of Closed, or confirm with the lender if a residual balance was waived.",
+    evidenceChecklist: [
+      "Loan closure letter or No Objection Certificate (NOC)",
+      "Full repayment receipts or bank transfer confirmation",
+      "Written confirmation from the lender's grievance desk on closure status",
+      "Relevant credit-report Accounts section entry",
+    ],
+    officialChannelNote:
+      "Submit status-correction proof through the lender's official grievance/nodal channel and the credit bureau's online dispute portal. Only full contractual repayment (not partial waiver alone) normally supports changing a Settled status to Closed.",
+  },
 };
+
+export interface CirSectionGuideItem {
+  section: string;
+  whereToLook: string;
+  whatItMeans: string;
+}
+
+export const CIR_SECTION_GUIDE: CirSectionGuideItem[] = [
+  {
+    section: "Account Status & Date Closed",
+    whereToLook: "Accounts Section -> Account Details",
+    whatItMeans:
+      "Verify that repaid loans say Closed with ₹0 balance rather than Active, Settled, or Written-off.",
+  },
+  {
+    section: "Current Balance & Date Reported",
+    whereToLook: "Accounts Section -> Balance / Reporting Date",
+    whatItMeans:
+      "Compare against your latest card or loan statement; balances are snapshots as of the Date Reported.",
+  },
+  {
+    section: "DPD (Days Past Due) Grid",
+    whereToLook: "Accounts Section -> 36-Month Payment History",
+    whatItMeans:
+      "000 or STD means on time; numbers like 030 or 060 indicate reported days overdue.",
+  },
+  {
+    section: "Enquiries Section",
+    whereToLook: "Enquiries Section -> Institution Name & Date",
+    whatItMeans:
+      "Lists hard checks triggered when applying for loans, cards, or BNPL credit lines.",
+  },
+];
+
+export interface OfficialDisputePortal {
+  name: string;
+  role: string;
+  url: string;
+}
+
+export const OFFICIAL_DISPUTE_PORTALS: OfficialDisputePortal[] = [
+  {
+    name: "TransUnion CIBIL Dispute Guide",
+    role: "Bureau dispute process",
+    url: "https://www.cibil.com/blog/a-guide-to-cibil-dispute-resolution-process",
+  },
+  {
+    name: "Experian India",
+    role: "Bureau consumer support",
+    url: "https://www.experian.in/consumer-services/credit-report-dispute",
+  },
+  {
+    name: "Equifax India",
+    role: "Bureau dispute portal",
+    url: "https://www.equifax.co.in/personal/dispute-resolution/",
+  },
+  {
+    name: "CRIF High Mark",
+    role: "Bureau grievance desk",
+    url: "https://www.crifhighmark.com/credit-score/cibil-score-dispute-resolution",
+  },
+  {
+    name: "RBI CMS Ombudsman",
+    role: "Escalation after 30 days",
+    url: "https://cms.rbi.org.in/",
+  },
+];
 
 export function getDiscrepancyGuidance(
   discrepancyType: DiscrepancyType,
@@ -140,6 +223,14 @@ export function buildDefaultDisputeInputFromProfile(
         ? `Outstanding balance reported as ₹${outstanding.toLocaleString("en-IN")}`
         : "";
     correctInfoText = profile.reportedAccount?.userStatedSituation?.trim() || "";
+  } else if (profile.discrepancyType === "settled_or_written_off") {
+    reportedDiscrepancyText =
+      outstanding > 0
+        ? `Account marked as Settled or Written-off with ₹${outstanding.toLocaleString("en-IN")} shown`
+        : "Account marked as Settled or Written-off on the credit report";
+    correctInfoText =
+      profile.reportedAccount?.userStatedSituation?.trim() ||
+      "Full dues repaid; requesting verification and update to Closed if confirmed";
   } else if (profile.reportedAccount?.userStatedSituation?.trim()) {
     reportedDiscrepancyText = profile.reportedAccount.userStatedSituation.trim();
   }

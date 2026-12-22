@@ -15,13 +15,17 @@ export default function HomePage() {
     state,
     diagnosis,
     storageWarning,
+    prefillCardNumbers,
     setView,
     startOnboarding,
+    startOnboardingWithCardNumbers,
     editProfile,
     goToLanding,
     loadDemoProfile,
     submitProfile,
     updateTargetUtilisation,
+    updateStatementDayOfMonth,
+    updateMonthlyPaydownBudget,
     setExperimentVariant,
     updateActionStatus,
     updateDispute,
@@ -55,6 +59,7 @@ export default function HomePage() {
       ) : view === "onboarding" ? (
         <ProfileOnboardingForm
           initialProfile={state.profile}
+          prefillCardNumbers={prefillCardNumbers}
           onSubmit={submitProfile}
           onExploreDemo={loadDemoProfile}
           onCancel={goToLanding}
@@ -77,9 +82,13 @@ export default function HomePage() {
           profile={state.profile}
           diagnosis={diagnosis}
           targetUtilisationPercent={state.targetUtilisationPercent}
+          statementDayOfMonth={state.statementDayOfMonth}
+          monthlyPaydownBudgetInr={state.monthlyPaydownBudgetInr}
           actionStatuses={state.actionStatuses}
           dispute={state.dispute}
           onChangeTargetUtilisation={updateTargetUtilisation}
+          onChangeStatementDayOfMonth={updateStatementDayOfMonth}
+          onChangeMonthlyPaydownBudget={updateMonthlyPaydownBudget}
           onUpdateActionStatus={updateActionStatus}
           onUpdateDispute={updateDispute}
           onToggleEvidence={toggleDisputeEvidence}
@@ -103,6 +112,7 @@ export default function HomePage() {
         <LandingHero
           hasSavedProfile={state.profile !== null}
           onStartPlan={startOnboarding}
+          onStartPlanWithCardNumbers={startOnboardingWithCardNumbers}
           onExploreDemo={loadDemoProfile}
           onResumeSaved={() => setView("diagnosis")}
         />

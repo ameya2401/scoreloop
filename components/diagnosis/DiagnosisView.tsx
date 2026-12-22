@@ -425,16 +425,57 @@ export function DiagnosisView({
         </div>
 
         {recommendations.length === 0 ? (
-          <div className="rounded-xl border border-black/10 bg-[#ECFCCB]/40 p-6 space-y-2">
-            <h3 className="text-base font-semibold text-[#1A2E05]">
-              No immediate issues detected from your inputs
-            </h3>
-            <p className="text-sm leading-relaxed text-[#1A2E05]/90">
-              Your reported card utilisation is at or below 30%, payments are on
-              time, enquiries are low, and no report discrepancies were flagged.
-              Continue paying bills on time and reviewing your credit report
-              periodically for unexpected entries.
-            </p>
+          <div className="space-y-4">
+            <div className="rounded-xl border border-black/10 bg-[#ECFCCB]/40 p-6 space-y-2">
+              <h3 className="text-base font-semibold text-[#1A2E05]">
+                No immediate issues detected from your inputs
+              </h3>
+              <p className="text-sm leading-relaxed text-[#1A2E05]/90">
+                {utilisation.creditLimitInr === 0
+                  ? "You entered a ₹0 credit card limit, your payments are on time, enquiries are low, and no report discrepancies were flagged."
+                  : "Your reported card utilisation is at or below 30%, payments are on time, enquiries are low, and no report discrepancies were flagged."}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-black/10 bg-[#F9F9F8] p-6 space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#615D59]">
+                {utilisation.creditLimitInr === 0
+                  ? "New-to-credit & non-card building guide"
+                  : "Credit hygiene & preservation guide"}
+              </p>
+              <h4 className="text-base font-semibold text-black">
+                {utilisation.creditLimitInr === 0
+                  ? "How people build or maintain credit without unsecured card debt"
+                  : "How to keep your credit profile steady"}
+              </h4>
+              <ul className="space-y-2 text-sm leading-relaxed text-[#615D59]">
+                {utilisation.creditLimitInr === 0 ? (
+                  <>
+                    <li>
+                      • <strong className="font-medium text-black">Focus on clean active obligations:</strong> If you have an existing loan EMI, paying every due date on time builds consistent DPD (&ldquo;000&rdquo;) history.
+                    </li>
+                    <li>
+                      • <strong className="font-medium text-black">If you have thin/no credit history:</strong> Consumers who want to establish a credit file often start cautiously—only if affordable—with a small secured FD-backed card repaid in full each month, rather than applying across multiple unsecured lenders.
+                    </li>
+                    <li>
+                      • <strong className="font-medium text-black">Check your report periodically:</strong> Even without cards, check your CIR occasionally to ensure no unrecognised BNPL loans or enquiries appear.
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li>
+                      • <strong className="font-medium text-black">Pay ahead of statement generation:</strong> If you spend more in a given month, paying down before the statement generates keeps your reported balance low.
+                    </li>
+                    <li>
+                      • <strong className="font-medium text-black">Protect your oldest clean accounts:</strong> Think twice before closing your oldest no-fee credit card, as it contributes to credit history age and total available limit.
+                    </li>
+                    <li>
+                      • <strong className="font-medium text-black">Space out new applications:</strong> Avoid parallel loan or card enquiries unless genuinely needed.
+                    </li>
+                  </>
+                )}
+              </ul>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">

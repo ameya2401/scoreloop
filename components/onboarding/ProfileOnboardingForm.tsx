@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { CardPrefill } from "@/hooks/use-scoreloop";
 import type {
   CreditProfile,
   DiscrepancyType,
@@ -13,6 +14,7 @@ import {
 
 interface ProfileOnboardingFormProps {
   initialProfile: CreditProfile | null;
+  prefillCardNumbers?: CardPrefill | null;
   onSubmit: (profile: CreditProfile) => void;
   onExploreDemo: () => void;
   onCancel: () => void;
@@ -85,9 +87,33 @@ const DISCREPANCY_OPTIONS: Array<{
     label: "Unknown enquiry",
     hint: "A hard credit check appears from an institution you did not apply with.",
   },
+  {
+    value: "settled_or_written_off",
+    label: "Account marked 'Settled' or 'Written-off'",
+    hint: "A loan or card shows Settled/Written-off instead of Closed, or needs NOC verification.",
+  },
 ];
 
-function buildInitialForm(profile: CreditProfile | null): ProfileFormInput {
+function buildInitialForm(
+  profile: CreditProfile | null,
+  prefillCardNumbers?: CardPrefill | null,
+): ProfileFormInput {
+  if (prefillCardNumbers) {
+    return {
+      creditScoreText: "",
+      creditCardLimitText: String(prefillCardNumbers.limitInr),
+      outstandingBalanceText: String(prefillCardNumbers.balanceInr),
+      overLimitExplanation: "",
+      paymentBehaviour: "always_on_time",
+      recentEnquiriesText: "0",
+      consideringClosingOldestCard: false,
+      discrepancyType: "none",
+      discrepancyAccountType: "",
+      discrepancyOutstandingText: "",
+      discrepancyNote: "",
+    };
+  }
+
   if (!profile || profile.isDemo) {
     return {
       creditScoreText: "",
@@ -96,6 +122,7 @@ function buildInitialForm(profile: CreditProfile | null): ProfileFormInput {
       overLimitExplanation: "",
       paymentBehaviour: "always_on_time",
       recentEnquiriesText: "0",
+      consideringClosingOldestCard: false,
       discrepancyType: "none",
       discrepancyAccountType: "",
       discrepancyOutstandingText: "",
@@ -111,6 +138,7 @@ function buildInitialForm(profile: CreditProfile | null): ProfileFormInput {
     overLimitExplanation: profile.overLimitExplanation ?? "",
     paymentBehaviour: profile.paymentBehaviour,
     recentEnquiriesText: String(profile.recentEnquiriesCount),
+    consideringClosingOldestCard: Boolean(profile.consideringClosingOldestCard),
     discrepancyType: profile.discrepancyType,
     discrepancyAccountType: profile.reportedAccount?.accountType ?? "",
     discrepancyOutstandingText:
@@ -123,13 +151,14 @@ function buildInitialForm(profile: CreditProfile | null): ProfileFormInput {
 
 export function ProfileOnboardingForm({
   initialProfile,
+  prefillCardNumbers,
   onSubmit,
   onExploreDemo,
   onCancel,
 }: ProfileOnboardingFormProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [form, setForm] = useState<ProfileFormInput>(() =>
-    buildInitialForm(initialProfile),
+    buildInitialForm(initialProfile, prefillCardNumbers),
   );
   const [errors, setErrors] = useState<
     Partial<Record<keyof ProfileFormInput, string>>
@@ -547,6 +576,26 @@ export function ProfileOnboardingForm({
                 </p>
               )}
             </div>
+
+            <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-black/10 bg-[#F9F9F8] p-3.5">
+              <input
+                type="checkbox"
+                checked={Boolean(form.consideringClosingOldestCard)}
+                onChange={(e) =>
+                  updateField("consideringClosingOldestCard", e.target.checked)
+                }
+                className="mt-1 h-4 w-4 accent-black"
+              />
+              <span>
+                <span className="block text-sm font-medium text-black">
+                  I am considering closing my oldest credit card
+                </span>
+                <span className="block text-xs text-[#615D59]">
+                  Optional check so ScoreLoop can flag credit-history length and
+                  available-limit impacts before you close it.
+                </span>
+              </span>
+            </label>
           </div>
         )}
 

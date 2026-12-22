@@ -11,6 +11,7 @@ export interface ProfileFormInput {
   overLimitExplanation: string;
   paymentBehaviour: PaymentBehaviour;
   recentEnquiriesText: string;
+  consideringClosingOldestCard?: boolean;
   discrepancyType: DiscrepancyType;
   discrepancyAccountType: string;
   discrepancyOutstandingText: string;
@@ -136,6 +137,9 @@ export function validateProfileInput(
       balance > limit ? input.overLimitExplanation.trim() : undefined,
     paymentBehaviour: input.paymentBehaviour,
     recentEnquiriesCount: enquiries,
+    consideringClosingOldestCard: input.consideringClosingOldestCard
+      ? true
+      : undefined,
     discrepancyType: input.discrepancyType,
     reportedAccount:
       input.discrepancyType !== "none"
@@ -147,7 +151,9 @@ export function validateProfileInput(
                 ? "active"
                 : input.discrepancyType === "incorrect_late_payment"
                   ? "overdue"
-                  : "unknown",
+                  : input.discrepancyType === "settled_or_written_off"
+                    ? "settled"
+                    : "unknown",
             reportedOutstandingInr: discrepancyOutstanding,
             userStatedSituation:
               input.discrepancyNote.trim() ||

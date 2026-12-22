@@ -53,6 +53,14 @@ function buildStepsForFinding(
         "Recheck your report after the review cycle to confirm the outcome.",
       ];
 
+    case "settled_or_written_off":
+      return [
+        "Check the Account Status field in the Accounts section of your report to confirm whether it reads Settled, Written-off, or Closed.",
+        "Verify with your lender whether all principal, interest, and fees were cleared in full or if a portion was waived during settlement.",
+        "If you paid in full and hold a closure letter (NOC), raise a dispute with the bureau and lender grievance team to update the status to Closed.",
+        "If a partial settlement occurred, ask the lender in writing whether paying the remaining balance would allow an updated Closed status.",
+      ];
+
     case "payment_management_risk":
       if (profile.paymentBehaviour === "recent_missed_payment") {
         return [
@@ -92,6 +100,13 @@ function buildStepsForFinding(
         "Focus on keeping existing card balances low and all payments on schedule.",
         "When you do need credit later, compare eligibility criteria first rather than applying to multiple lenders at once.",
       ];
+
+    case "oldest_card_closure_risk":
+      return [
+        "Check your remaining cards' limits before closing an old card so your overall utilisation does not jump unexpectedly.",
+        "If an annual fee is the reason for closing, ask the bank whether the card can be converted to a lifetime-free variant or fee-waiver tier.",
+        "If you still decide to close the card, ensure its balance is ₹0 and confirm the closure in writing (NOC/closure email).",
+      ];
   }
 }
 
@@ -112,7 +127,7 @@ export function buildRecommendations(
       category: finding.category,
       severity: finding.severity,
       priority: finding.priorityRank,
-      priorityLabel: getPriorityLabel(tier),
+      priorityLabel: getPriorityLabel(tier, finding.ruleId),
       title: finding.title,
       whyItMatters: finding.whyItMatters,
       relevantInput: finding.evidenceFromInput,

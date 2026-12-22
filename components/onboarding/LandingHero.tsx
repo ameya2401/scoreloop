@@ -1,10 +1,16 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
+import {
+  calculateUtilisationSummary,
+  formatInr,
+} from "@/lib/credit/calculations";
 
 interface LandingHeroProps {
   hasSavedProfile: boolean;
   onStartPlan: () => void;
+  onStartPlanWithCardNumbers: (limitInr: number, balanceInr: number) => void;
   onExploreDemo: () => void;
   onResumeSaved: () => void;
 }
@@ -12,9 +18,28 @@ interface LandingHeroProps {
 export function LandingHero({
   hasSavedProfile,
   onStartPlan,
+  onStartPlanWithCardNumbers,
   onExploreDemo,
   onResumeSaved,
 }: LandingHeroProps) {
+  const [quickLimitText, setQuickLimitText] = useState("");
+  const [quickBalanceText, setQuickBalanceText] = useState("");
+
+  const trimmedLimit = quickLimitText.trim();
+  const trimmedBalance = quickBalanceText.trim();
+  const parsedLimit = Number(trimmedLimit);
+  const parsedBalance = Number(trimmedBalance);
+  const hasQuickInput =
+    trimmedLimit !== "" &&
+    trimmedBalance !== "" &&
+    Number.isFinite(parsedLimit) &&
+    Number.isFinite(parsedBalance) &&
+    parsedLimit >= 0 &&
+    parsedBalance >= 0;
+
+  const quickSummary = hasQuickInput
+    ? calculateUtilisationSummary(parsedBalance, parsedLimit, 30)
+    : null;
   return (
     <div className="space-y-12">
       <section className="max-w-3xl space-y-6">
@@ -72,6 +97,104 @@ export function LandingHero({
             </button>
           )}
         </div>
+      </section>
+
+      {/* Quick 2-field utilisation hook */}
+      <section
+        aria-label="Quick credit utilisation check"
+        className="rounded-xl border border-black/10 bg-[#F9F9F8] p-6 space-y-4"
+      >
+        <div className="space-y-1">
+          <p className="text-xs font-medium uppercase tracking-wide text-[#615D59]">
+            Instant 10-second check
+          </p>
+          <h2 className="text-base font-semibold text-black">
+            Check your card utilisation &amp; 30% paydown target right here
+          </h2>
+          <p className="text-xs leading-relaxed text-[#615D59]">
+            Enter approximate figures to preview your paydown target before
+            starting the 3-step action plan.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="quick-card-limit"
+              className="block text-xs font-medium text-black"
+            >
+              Quick check: card limit (₹)
+            </label>
+            <input
+              id="quick-card-limit"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              placeholder="e.g. 50000"
+              value={quickLimitText}
+              onChange={(e) => setQuickLimitText(e.target.value)}
+              className="mt-1 w-full min-h-[44px] rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-black tabular-nums placeholder:text-[#A39E98] focus:border-[#0075DE] focus:outline-2 focus:outline-[#0075DE]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="quick-card-balance"
+              className="block text-xs font-medium text-black"
+            >
+              Quick check: current balance (₹)
+            </label>
+            <input
+              id="quick-card-balance"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              placeholder="e.g. 42500"
+              value={quickBalanceText}
+              onChange={(e) => setQuickBalanceText(e.target.value)}
+              className="mt-1 w-full min-h-[44px] rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-black tabular-nums placeholder:text-[#A39E98] focus:border-[#0075DE] focus:outline-2 focus:outline-[#0075DE]"
+            />
+          </div>
+        </div>
+
+        {quickSummary && (
+          <div className="flex flex-col gap-3 rounded-lg border border-black/10 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              {quickSummary.percent !== null ? (
+                <>
+                  <p className="text-sm font-semibold text-black tabular-nums">
+                    Current utilisation: {quickSummary.percent}%
+                    {quickSummary.isOverLimit ? " (over limit)" : ""}
+                  </p>
+                  <p className="text-xs text-[#615D59] tabular-nums">
+                    {quickSummary.paydownNeededInr > 0
+                      ? `To reach a 30% planning target (${formatInr(quickSummary.targetBalanceInr)}), paydown needed: ${formatInr(quickSummary.paydownNeededInr)}.`
+                      : `Your balance is already within a 30% planning target (${formatInr(quickSummary.targetBalanceInr)}).`}
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-[#615D59]">
+                  With a ₹0 card limit, revolving utilisation does not apply—you
+                  can still build a full action plan for payment habits and
+                  report checks.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onStartPlanWithCardNumbers(
+                  Math.round(parsedLimit),
+                  Math.round(parsedBalance),
+                )
+              }
+              className="min-h-[44px] shrink-0 rounded-lg bg-black px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
+            >
+              Use these numbers in my plan
+            </button>
+          </div>
+        )}
       </section>
 
       <section

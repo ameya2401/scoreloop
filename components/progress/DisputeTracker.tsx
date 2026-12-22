@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import { buildCalendarEventIcs } from "@/lib/credit/calendar";
 import {
+  addCalendarDaysIso,
   calculateDaysElapsed,
   getNextRbiReportingReferenceDates,
 } from "@/lib/credit/calculations";
+import { downloadIcsFile } from "@/lib/download-ics";
 import type { DisputeRecord, DisputeStatus } from "@/lib/types";
 
 interface DisputeTrackerProps {
@@ -24,9 +28,40 @@ export function DisputeTracker({
   dispute,
   onUpdateDispute,
 }: DisputeTrackerProps) {
+  const [downloadedNotice, setDownloadedNotice] = useState<string | null>(null);
+
   const daysElapsed = dispute.submissionDate
     ? calculateDaysElapsed(dispute.submissionDate)
     : null;
+
+  const day15Date = dispute.submissionDate
+    ? addCalendarDaysIso(dispute.submissionDate, 15)
+    : null;
+
+  const handleDownloadDisputeReminder = (
+    kind: "day15" | "day30",
+    dateIso: string,
+  ) => {
+    const title =
+      kind === "day15"
+        ? "ScoreLoop: Day-15 credit dispute mid-check"
+        : "ScoreLoop: Day-30 credit dispute checkpoint & report recheck";
+    const description =
+      kind === "day15"
+        ? "Check your bureau portal or lender grievance ticket for any interim update on your submitted credit report dispute."
+        : "30-calendar-day dispute checkpoint reached. Review your updated credit report and log the real outcome (corrected, unchanged, or rejected) in ScoreLoop.";
+
+    const ics = buildCalendarEventIcs({
+      uid: `scoreloop-${kind}-${dateIso}`,
+      title,
+      dateIso,
+      description,
+    });
+
+    if (ics && downloadIcsFile(`scoreloop-${kind}-checkpoint-${dateIso}.ics`, ics)) {
+      setDownloadedNotice(`Downloaded ${kind === "day15" ? "Day-15" : "Day-30"} calendar reminder for ${dateIso}.`);
+    }
+  };
 
   const rbiDates = getNextRbiReportingReferenceDates(
     new Date().toISOString().slice(0, 10),
@@ -156,6 +191,50 @@ export function DisputeTracker({
           />
         </div>
       </div>
+
+      {/* Calendar Reminders (.ics) */}
+      {dispute.submissionDate && dispute.regulatoryCheckpointDate && (
+        <div className="flex flex-col gap-3 rounded-lg border border-black/10 bg-[#ECFCCB]/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold text-[#1A2E05]">
+              Export follow-up reminders (.ics)
+            </h3>
+            <p className="text-xs text-[#1A2E05]/85">
+              Save offline calendar events to return and verify your report—no
+              account or server notifications needed.
+            </p>
+            {downloadedNotice && (
+              <p className="text-xs font-semibold text-[#1A2E05]">
+                {downloadedNotice}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {day15Date && (
+              <button
+                type="button"
+                onClick={() => handleDownloadDisputeReminder("day15", day15Date)}
+                className="min-h-[44px] rounded-lg border border-black/20 bg-white px-3.5 py-2 text-xs font-medium text-black hover:bg-[#F6F5F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
+              >
+                Day-15 check (.ics)
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                handleDownloadDisputeReminder(
+                  "day30",
+                  dispute.regulatoryCheckpointDate!,
+                )
+              }
+              className="min-h-[44px] rounded-lg bg-black px-3.5 py-2 text-xs font-medium text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0075DE]"
+            >
+              Day-30 checkpoint (.ics)
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* RBI Reference Dates & 30-day Framework */}
       <div className="rounded-lg border border-black/10 bg-[#F9F9F8] p-4 space-y-3">

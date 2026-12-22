@@ -19,8 +19,9 @@ const ACCURACY_RULE_SUBORDER: Partial<Record<RuleId, number>> = {
   unknown_account: 1,
   paid_loan_showing_active: 2,
   incorrect_outstanding_balance: 3,
-  incorrect_late_payment: 4,
-  unknown_enquiry: 5,
+  settled_or_written_off: 4,
+  incorrect_late_payment: 5,
+  unknown_enquiry: 6,
 };
 
 /**
@@ -48,7 +49,13 @@ export function getPriorityTier(
   return 5;
 }
 
-export function getPriorityLabel(tier: number): PriorityLabel {
+export function getPriorityLabel(
+  tier: number,
+  ruleId?: RuleId,
+): PriorityLabel {
+  if (ruleId === "oldest_card_closure_risk") {
+    return "Priority 5: Long-Term Credit Hygiene";
+  }
   return TIER_LABELS[tier] ?? "Priority 5: Credit Enquiry Review";
 }
 

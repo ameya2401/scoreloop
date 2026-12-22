@@ -6,11 +6,11 @@ All verification checks are initially marked `NOT TESTED` at project initialisat
 
 | Check / Suite | Scope | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| TypeScript Check (`npx tsc --noEmit`) | All source and test files | PASSED | Zero errors after final Phase 3 edit |
-| ESLint (`npm run lint`) | App, components, hooks, and lib | PASSED | Zero errors/warnings after Phase 3 review |
-| Unit Tests (`npm test`) | 4 files (`credit-engine`, `validation-storage`, `phase2-action-progress`, `phase3-edge-cases`) | PASSED (34/34) | Covers calculations, rules, edge cases, dispute templates, RBI dates, storage, and analytics sanitization |
+| TypeScript Check (`npx tsc --noEmit`) | All source and test files | PASSED | Zero errors after final Tier A (Items 1–5) edit |
+| ESLint (`npm run lint`) | App, components, hooks, and lib | PASSED | Zero errors/warnings after final Tier A edit |
+| Unit Tests (`npm test`) | 5 files (`credit-engine`, `validation-storage`, `phase2-action-progress`, `phase3-edge-cases`, `phase4-tier-a`) | PASSED (42/42) | Covers calculations, rules (`settled_or_written_off`, `oldest_card_closure_risk`), `.ics` builder, statement timing & monthly paydown split, dispute templates, RBI dates, storage, and analytics sanitization |
 | Production Build (`npm run build`) | Next.js App Router bundle | PASSED | Static prerender of `/`, `/_not-found`, and `/icon.svg` succeeded |
-| E2E Tests (`npm run test:e2e`) | `tests/e2e/scoreloop.spec.ts` (Playwright Chromium) | PASSED (3/3) | Full 14-step custom journey, refresh & reset, Rohan demo + official links, zero-limit & 375px mobile overflow check |
+| E2E Tests (`npm run test:e2e`) | `tests/e2e/scoreloop.spec.ts` (Playwright Chromium) | PASSED (4/4) | Full custom journey, refresh & reset, Rohan demo + official links, zero-limit & 375px mobile overflow check, plus landing quick-check prefill, oldest-card & settled rules, statement pacing, CIR guide, and `.ics` download verification |
 | External Human Usability Sessions | `docs/USABILITY_TEST.md` (2 external participants) | NOT TESTED | Protocol prepared; requires two external human participants outside this automated session |
 
 ## Recorded Failures & Resolutions

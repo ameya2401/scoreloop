@@ -49,19 +49,28 @@ export interface ReportRecheckSubmission {
   summaryNote?: string;
 }
 
+export interface CardPrefill {
+  limitInr: number;
+  balanceInr: number;
+}
+
 export interface UseScoreLoopReturn {
   hydrated: boolean;
   view: WorkspaceView;
   state: ScoreLoopState;
   diagnosis: DiagnosisResult | null;
   storageWarning: string | null;
+  prefillCardNumbers: CardPrefill | null;
   setView: (view: WorkspaceView) => void;
   startOnboarding: () => void;
+  startOnboardingWithCardNumbers: (limitInr: number, balanceInr: number) => void;
   editProfile: () => void;
   goToLanding: () => void;
   loadDemoProfile: () => void;
   submitProfile: (profile: CreditProfile) => void;
   updateTargetUtilisation: (percent: number) => void;
+  updateStatementDayOfMonth: (day: number | undefined) => void;
+  updateMonthlyPaydownBudget: (amount: number | undefined) => void;
   setExperimentVariant: (variant: ExperimentVariant) => void;
   updateActionStatus: (recommendationId: string, status: ActionStatus) => void;
   updateDispute: (patch: Partial<DisputeRecord>) => void;
@@ -143,6 +152,8 @@ export function useScoreLoop(): UseScoreLoopReturn {
   );
 
   const [viewOverride, setViewOverride] = useState<WorkspaceView | null>(null);
+  const [prefillCardNumbers, setPrefillCardNumbers] =
+    useState<CardPrefill | null>(null);
 
   const view: WorkspaceView =
     viewOverride ?? (snapshot.state.profile ? "diagnosis" : "landing");
@@ -166,21 +177,42 @@ export function useScoreLoop(): UseScoreLoopReturn {
   );
 
   const startOnboarding = useCallback(() => {
+    setPrefillCardNumbers(null);
     trackEvent("profile_started", {
       experiment_variant: getClientSnapshot().state.experimentVariant,
     });
     setViewOverride("onboarding");
   }, []);
 
+  const startOnboardingWithCardNumbers = useCallback(
+    (limitInr: number, balanceInr: number) => {
+      const safeLimit =
+        Number.isFinite(limitInr) && limitInr >= 0 ? Math.round(limitInr) : 0;
+      const safeBalance =
+        Number.isFinite(balanceInr) && balanceInr >= 0
+          ? Math.round(balanceInr)
+          : 0;
+      setPrefillCardNumbers({ limitInr: safeLimit, balanceInr: safeBalance });
+      trackEvent("profile_started", {
+        experiment_variant: getClientSnapshot().state.experimentVariant,
+      });
+      setViewOverride("onboarding");
+    },
+    [],
+  );
+
   const editProfile = useCallback(() => {
+    setPrefillCardNumbers(null);
     setViewOverride("onboarding");
   }, []);
 
   const goToLanding = useCallback(() => {
+    setPrefillCardNumbers(null);
     setViewOverride("landing");
   }, []);
 
   const loadDemoProfile = useCallback(() => {
+    setPrefillCardNumbers(null);
     const current = getClientSnapshot().state;
     const demo = createRohanDemoProfile();
     const result = diagnoseCreditProfile(demo, 30);
@@ -210,6 +242,7 @@ export function useScoreLoop(): UseScoreLoopReturn {
 
   const submitProfile = useCallback(
     (profile: CreditProfile) => {
+      setPrefillCardNumbers(null);
       const current = getClientSnapshot().state;
       const result = diagnoseCreditProfile(
         profile,
@@ -247,6 +280,36 @@ export function useScoreLoop(): UseScoreLoopReturn {
       persist({
         ...current,
         targetUtilisationPercent: clampTargetUtilisationPercent(percent),
+      });
+    },
+    [persist],
+  );
+
+  const updateStatementDayOfMonth = useCallback(
+    (day: number | undefined) => {
+      const current = getClientSnapshot().state;
+      const validDay =
+        day !== undefined && Number.isInteger(day) && day >= 1 && day <= 31
+          ? day
+          : undefined;
+      persist({
+        ...current,
+        statementDayOfMonth: validDay,
+      });
+    },
+    [persist],
+  );
+
+  const updateMonthlyPaydownBudget = useCallback(
+    (amount: number | undefined) => {
+      const current = getClientSnapshot().state;
+      const validBudget =
+        amount !== undefined && Number.isFinite(amount) && amount > 0
+          ? Math.round(amount)
+          : undefined;
+      persist({
+        ...current,
+        monthlyPaydownBudgetInr: validBudget,
       });
     },
     [persist],
@@ -422,13 +485,17 @@ export function useScoreLoop(): UseScoreLoopReturn {
     state: snapshot.state,
     diagnosis,
     storageWarning: snapshot.error,
+    prefillCardNumbers,
     setView,
     startOnboarding,
+    startOnboardingWithCardNumbers,
     editProfile,
     goToLanding,
     loadDemoProfile,
     submitProfile,
     updateTargetUtilisation,
+    updateStatementDayOfMonth,
+    updateMonthlyPaydownBudget,
     setExperimentVariant,
     updateActionStatus,
     updateDispute,
